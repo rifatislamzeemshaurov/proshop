@@ -1,0 +1,12 @@
+{% autoescape off %}{{ heading }}
+
+{{ text }}
+
+{{ button }}:
+{{ link }}
+
+{{ note }}
+
+ProShop
+{{ site }}
+{% endautoescape %}

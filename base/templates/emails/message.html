@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="supported-color-schemes" content="dark">
+  <title>{{ subject }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#05040a;">
+  <div style="display:none;max-height:0;overflow:hidden;opacity:0;">{{ text }}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#05040a;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;">
+          <tr>
+            <td style="padding:0 8px 24px;font:700 20px/1.2 'Segoe UI',Helvetica,Arial,sans-serif;color:#f4f2ff;">
+              <span style="display:inline-block;width:14px;height:14px;border-radius:50%;background-color:#ff5c8a;background-image:linear-gradient(135deg,#8b5cf6,#ec4899,#fbbf24);vertical-align:-1px;"></span>&nbsp;ProShop
+            </td>
+          </tr>
+          <tr>
+            <td style="background-color:#13101c;border:1px solid #2a2540;border-radius:24px;padding:40px 32px;font:400 16px/1.6 'Segoe UI',Helvetica,Arial,sans-serif;color:#c9c5d8;">
+              <h1 style="margin:0 0 16px;font:800 28px/1.2 'Segoe UI',Helvetica,Arial,sans-serif;color:#f4f2ff;">{{ heading }}</h1>
+              <p style="margin:0 0 28px;">{{ text }}</p>
+              <table role="presentation" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td style="border-radius:999px;background-color:#8b5cf6;background-image:linear-gradient(90deg,#8b5cf6,#ec4899,#fbbf24);">
+                    <a href="{{ link }}" style="display:inline-block;padding:14px 30px;font:600 16px/1 'Segoe UI',Helvetica,Arial,sans-serif;color:#ffffff;text-decoration:none;">{{ button }}</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:28px 0 0;font-size:13px;color:#8f8aa3;">{{ note }}</p>
+              <p style="margin:20px 0 0;padding-top:20px;border-top:1px solid #2a2540;font-size:12px;color:#8f8aa3;">
+                Button not working? Copy this address into your browser:<br>
+                <a href="{{ link }}" style="color:#c4a7ff;word-break:break-all;">{{ link }}</a>
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:24px 8px 0;font:400 12px/1.6 'Segoe UI',Helvetica,Arial,sans-serif;color:#6d6880;">
+              Sent by ProShop &middot; <a href="{{ site }}" style="color:#6d6880;">{{ site }}</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

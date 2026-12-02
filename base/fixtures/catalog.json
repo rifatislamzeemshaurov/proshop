@@ -1,0 +1,838 @@
+[
+ {
+  "model": "base.product",
+  "pk": 1,
+  "fields": {
+   "user": null,
+   "name": "Airpods Wireless Bluetooth Headphones",
+   "image": "airpods.jpg",
+   "brand": "Apple",
+   "category": "Audio",
+   "description": "Bluetooth technology lets you connect it with compatible devices wirelessly High-quality AAC audio offers immersive listening experience Built-in microphone allows you to take calls while working",
+   "rating": "4.50",
+   "numReviews": 4,
+   "price": "89.99",
+   "countInStock": 5,
+   "createdAt": "2020-12-24T00:33:52.148105Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 2,
+  "fields": {
+   "user": null,
+   "name": "iPhone 11 Pro 256GB Memory",
+   "image": "phone.jpg",
+   "brand": "Apple",
+   "category": "Phones",
+   "description": "Introducing the iPhone 11 Pro. A transformative triple-camera system that adds tons of capability without complexity. An unprecedented leap in battery life",
+   "rating": "4.00",
+   "numReviews": 3,
+   "price": "599.99",
+   "countInStock": 7,
+   "createdAt": "2020-12-24T04:08:14.324719Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 3,
+  "fields": {
+   "user": null,
+   "name": "Cannon EOS 80D DSLR Camera",
+   "image": "camera_DeAtR52.jpg",
+   "brand": "Cannon",
+   "category": "Cameras",
+   "description": "Characterized by versatile imaging specs, the Canon EOS 80D further clarifies itself using a pair of robust focusing systems and an intuitive design",
+   "rating": "4.00",
+   "numReviews": 3,
+   "price": "929.99",
+   "countInStock": 0,
+   "createdAt": "2020-12-24T19:39:42.787527Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 4,
+  "fields": {
+   "user": null,
+   "name": "Sony Playstation 4 Pro White Version",
+   "image": "playstation.jpg",
+   "brand": "Sony",
+   "category": "Gaming",
+   "description": "The ultimate home entertainment center starts with PlayStation. Whether you are into gaming, HD movies, television, music",
+   "rating": "4.75",
+   "numReviews": 4,
+   "price": "399.99",
+   "countInStock": 178,
+   "createdAt": "2020-12-24T19:40:52.684846Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 5,
+  "fields": {
+   "user": null,
+   "name": "Logitech G-Series Gaming Mouse",
+   "image": "mouse.jpg",
+   "brand": "Logitech",
+   "category": "Gaming",
+   "description": "Get a better handle on your games with this Logitech LIGHTSYNC gaming mouse. The six programmable buttons allow customization for a smooth playing experience",
+   "rating": "3.67",
+   "numReviews": 3,
+   "price": "49.99",
+   "countInStock": 7,
+   "createdAt": "2020-12-24T19:41:47.595938Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 6,
+  "fields": {
+   "user": null,
+   "name": "Amazon Echo Dot 3rd Generation",
+   "image": "alexa.jpg",
+   "brand": "Amazon",
+   "category": "Smart Home",
+   "description": "Meet Echo Dot - Our most popular smart speaker with a fabric design. It is our most compact smart speaker that fits perfectly into small space",
+   "rating": "4.00",
+   "numReviews": 3,
+   "price": "29.99",
+   "countInStock": 1,
+   "createdAt": "2020-12-24T19:42:31.546425Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 27,
+  "fields": {
+   "user": null,
+   "name": "Studio Pro Headphones",
+   "image": "headphones.jpg",
+   "brand": "Sonic",
+   "category": "Audio",
+   "description": "Over-ear wireless headphones with adaptive noise cancelling, 40-hour battery life and plush memory-foam cushions.",
+   "rating": "4.67",
+   "numReviews": 3,
+   "price": "249.99",
+   "countInStock": 14,
+   "createdAt": "2026-11-19T18:41:11.244162Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 28,
+  "fields": {
+   "user": null,
+   "name": "Chrono Smartwatch",
+   "image": "smartwatch.jpg",
+   "brand": "Chrono",
+   "category": "Wearables",
+   "description": "Minimal smartwatch with always-on display, heart-rate tracking, GPS and a week-long battery.",
+   "rating": "4.67",
+   "numReviews": 3,
+   "price": "179.99",
+   "countInStock": 9,
+   "createdAt": "2026-11-19T18:41:11.251676Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 29,
+  "fields": {
+   "user": null,
+   "name": "Keychron Mechanical Keyboard",
+   "image": "keyboard.jpg",
+   "brand": "Keychron",
+   "category": "Accessories",
+   "description": "Hot-swappable mechanical keyboard with tactile switches, RGB backlight and wireless Bluetooth for up to three devices.",
+   "rating": "4.67",
+   "numReviews": 3,
+   "price": "119.99",
+   "countInStock": 20,
+   "createdAt": "2026-11-19T18:41:11.258855Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 30,
+  "fields": {
+   "user": null,
+   "name": "SkyView 4K Camera Drone",
+   "image": "drone.jpg",
+   "brand": "SkyView",
+   "category": "Cameras",
+   "description": "Foldable drone with a 4K gimbal camera, 30-minute flight time and obstacle avoidance on every side.",
+   "rating": "4.33",
+   "numReviews": 3,
+   "price": "549.99",
+   "countInStock": 4,
+   "createdAt": "2026-11-19T18:41:11.266396Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 31,
+  "fields": {
+   "user": null,
+   "name": "Pulse Portable Speaker",
+   "image": "speaker.jpg",
+   "brand": "Pulse",
+   "category": "Audio",
+   "description": "Waterproof Bluetooth speaker with 360-degree sound, deep bass and 20 hours of playtime.",
+   "rating": "4.33",
+   "numReviews": 3,
+   "price": "79.99",
+   "countInStock": 24,
+   "createdAt": "2026-11-19T18:41:11.272043Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 32,
+  "fields": {
+   "user": null,
+   "name": "Nova Tab 11 Tablet",
+   "image": "tablet.jpg",
+   "brand": "Nova",
+   "category": "Tablets",
+   "description": "11-inch tablet with a 120Hz display, quad speakers and stylus support for notes and sketches.",
+   "rating": "4.33",
+   "numReviews": 3,
+   "price": "329.99",
+   "countInStock": 0,
+   "createdAt": "2026-11-19T18:41:11.279503Z"
+  }
+ },
+ {
+  "model": "base.product",
+  "pk": 33,
+  "fields": {
+   "user": null,
+   "name": "Immerse VR Headset",
+   "image": "vr.jpg",
+   "brand": "Immerse",
+   "category": "Gaming",
+   "description": "Standalone VR headset with high-resolution lenses, hand tracking and a library of immersive games.",
+   "rating": "4.67",
+   "numReviews": 3,
+   "price": "399.99",
+   "countInStock": 4,
+   "createdAt": "2026-11-19T18:41:11.285786Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1001,
+  "fields": {
+   "product": 1,
+   "user": null,
+   "name": "Sarah K.",
+   "rating": 5,
+   "title": "Pairing is instant",
+   "comment": "Opened the case and they connected to my phone in two seconds. Sound is crisp and the calls are clear even on a windy street.",
+   "verified": true,
+   "helpful": 24,
+   "createdAt": "2026-10-28T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1002,
+  "fields": {
+   "product": 1,
+   "user": null,
+   "name": "Daniel M.",
+   "rating": 4,
+   "title": "Great daily earbuds",
+   "comment": "Battery lasts my whole commute both ways. Bass could be a bit punchier, but for the price they're excellent.",
+   "verified": true,
+   "helpful": 11,
+   "createdAt": "2026-10-12T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1003,
+  "fields": {
+   "product": 1,
+   "user": null,
+   "name": "Aisha R.",
+   "rating": 5,
+   "title": "Bought a second pair",
+   "comment": "Loved them so much I got another pair for my husband. Super comfortable for long work calls.",
+   "verified": true,
+   "helpful": 8,
+   "createdAt": "2026-09-30T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1004,
+  "fields": {
+   "product": 1,
+   "user": null,
+   "name": "Tom B.",
+   "rating": 4,
+   "title": "Comfy, slightly loose fit",
+   "comment": "Sound is great. They sometimes slip a little when I'm running, so not ideal for the gym.",
+   "verified": false,
+   "helpful": 5,
+   "createdAt": "2026-09-02T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1005,
+  "fields": {
+   "product": 2,
+   "user": null,
+   "name": "Marcus L.",
+   "rating": 5,
+   "title": "Camera is unreal",
+   "comment": "Night mode photos look better than my old DSLR. The triple-lens setup is genuinely useful, not a gimmick.",
+   "verified": true,
+   "helpful": 31,
+   "createdAt": "2026-11-02T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1006,
+  "fields": {
+   "product": 2,
+   "user": null,
+   "name": "Priya S.",
+   "rating": 4,
+   "title": "Battery beast",
+   "comment": "Easily lasts a day and a half for me. A bit heavy in the hand, but it feels premium.",
+   "verified": true,
+   "helpful": 14,
+   "createdAt": "2026-10-18T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1007,
+  "fields": {
+   "product": 2,
+   "user": null,
+   "name": "Kevin O.",
+   "rating": 3,
+   "title": "Good but pricey",
+   "comment": "Excellent phone overall. I just wish 256GB came at a lower price point. Arrived quickly though.",
+   "verified": true,
+   "helpful": 6,
+   "createdAt": "2026-09-21T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1008,
+  "fields": {
+   "product": 3,
+   "user": null,
+   "name": "Elena V.",
+   "rating": 5,
+   "title": "Perfect enthusiast body",
+   "comment": "Autofocus in live view is fast and reliable. I shoot weddings on weekends and this has become my go-to second body.",
+   "verified": true,
+   "helpful": 19,
+   "createdAt": "2026-10-30T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1009,
+  "fields": {
+   "product": 3,
+   "user": null,
+   "name": "Josh T.",
+   "rating": 3,
+   "title": "Solid, a little dated",
+   "comment": "Great photos, but the video features feel behind newer mirrorless cameras. Still a good value.",
+   "verified": true,
+   "helpful": 9,
+   "createdAt": "2026-10-05T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1010,
+  "fields": {
+   "product": 3,
+   "user": null,
+   "name": "Hannah W.",
+   "rating": 4,
+   "title": "Great starter upgrade",
+   "comment": "Coming from an entry-level camera, the jump in quality is huge. The dual dials take some getting used to.",
+   "verified": false,
+   "helpful": 4,
+   "createdAt": "2026-08-14T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1011,
+  "fields": {
+   "product": 4,
+   "user": null,
+   "name": "Ryan P.",
+   "rating": 5,
+   "title": "4K gaming is gorgeous",
+   "comment": "Games look incredible on my 4K TV and it runs quieter than I expected. Delivery was next day!",
+   "verified": true,
+   "helpful": 42,
+   "createdAt": "2026-11-08T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1012,
+  "fields": {
+   "product": 4,
+   "user": null,
+   "name": "Fatima Z.",
+   "rating": 5,
+   "title": "Whole family loves it",
+   "comment": "Kids play games, we stream movies at night. It's become the centre of our living room.",
+   "verified": true,
+   "helpful": 17,
+   "createdAt": "2026-10-22T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1013,
+  "fields": {
+   "product": 4,
+   "user": null,
+   "name": "Chris D.",
+   "rating": 5,
+   "title": "Worth every penny",
+   "comment": "The Pro upgrade is noticeable in frame rate. The white version looks super clean on my shelf.",
+   "verified": true,
+   "helpful": 12,
+   "createdAt": "2026-09-15T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1014,
+  "fields": {
+   "product": 4,
+   "user": null,
+   "name": "Leo G.",
+   "rating": 4,
+   "title": "Great, fan gets loud sometimes",
+   "comment": "Amazing console. On heavy games the fan ramps up, but headphones fix that.",
+   "verified": true,
+   "helpful": 7,
+   "createdAt": "2026-08-29T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1015,
+  "fields": {
+   "product": 5,
+   "user": null,
+   "name": "Nina H.",
+   "rating": 4,
+   "title": "Precise and light",
+   "comment": "The sensor tracks perfectly on my mousepad. The programmable buttons are a game-changer for MMOs.",
+   "verified": true,
+   "helpful": 15,
+   "createdAt": "2026-11-01T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1016,
+  "fields": {
+   "product": 5,
+   "user": null,
+   "name": "Omar A.",
+   "rating": 3,
+   "title": "Good, software is meh",
+   "comment": "Hardware is great, but the companion software took a while to set up. RGB lighting looks slick.",
+   "verified": true,
+   "helpful": 6,
+   "createdAt": "2026-10-09T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1017,
+  "fields": {
+   "product": 5,
+   "user": null,
+   "name": "Becky J.",
+   "rating": 4,
+   "title": "Comfortable for long sessions",
+   "comment": "No hand cramps even after hours of play. Clicks feel satisfying.",
+   "verified": false,
+   "helpful": 3,
+   "createdAt": "2026-09-11T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1018,
+  "fields": {
+   "product": 6,
+   "user": null,
+   "name": "George F.",
+   "rating": 4,
+   "title": "Tiny but loud",
+   "comment": "Surprisingly good sound for its size. Perfect for the kitchen — timers and recipes hands-free.",
+   "verified": true,
+   "helpful": 13,
+   "createdAt": "2026-10-25T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1019,
+  "fields": {
+   "product": 6,
+   "user": null,
+   "name": "Mei L.",
+   "rating": 5,
+   "title": "Smart home starter",
+   "comment": "Set up my lights and plugs in ten minutes. My parents now use it to call me every day!",
+   "verified": true,
+   "helpful": 10,
+   "createdAt": "2026-10-03T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1020,
+  "fields": {
+   "product": 6,
+   "user": null,
+   "name": "Sam W.",
+   "rating": 3,
+   "title": "Fine for the price",
+   "comment": "Does the basics well. Music sounds thin at high volume, so connect a speaker for parties.",
+   "verified": true,
+   "helpful": 4,
+   "createdAt": "2026-09-06T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1021,
+  "fields": {
+   "product": 27,
+   "user": null,
+   "name": "Isabella C.",
+   "rating": 5,
+   "title": "Noise cancelling is magic",
+   "comment": "Wore them on a 9-hour flight and arrived refreshed. The cushions are like pillows.",
+   "verified": true,
+   "helpful": 38,
+   "createdAt": "2026-11-10T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1022,
+  "fields": {
+   "product": 27,
+   "user": null,
+   "name": "Adam N.",
+   "rating": 5,
+   "title": "Studio quality indeed",
+   "comment": "I mix music at home and the detail is excellent. Wireless latency is barely noticeable.",
+   "verified": true,
+   "helpful": 21,
+   "createdAt": "2026-10-20T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1023,
+  "fields": {
+   "product": 27,
+   "user": null,
+   "name": "Zara Q.",
+   "rating": 4,
+   "title": "Battery forever",
+   "comment": "Charged once in two weeks. Slight clamp at first, but it eased after a few days.",
+   "verified": true,
+   "helpful": 9,
+   "createdAt": "2026-09-28T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1024,
+  "fields": {
+   "product": 28,
+   "user": null,
+   "name": "Lucas E.",
+   "rating": 5,
+   "title": "Minimal and gorgeous",
+   "comment": "Looks like a classic watch but tracks everything. I get compliments at work all the time.",
+   "verified": true,
+   "helpful": 26,
+   "createdAt": "2026-11-05T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1025,
+  "fields": {
+   "product": 28,
+   "user": null,
+   "name": "Grace Y.",
+   "rating": 4,
+   "title": "Accurate GPS",
+   "comment": "Matches my running app within a few metres. The heart-rate sensor is reliable during workouts.",
+   "verified": true,
+   "helpful": 12,
+   "createdAt": "2026-10-14T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1026,
+  "fields": {
+   "product": 28,
+   "user": null,
+   "name": "Ethan R.",
+   "rating": 5,
+   "title": "Week-long battery is real",
+   "comment": "I charge it on Sundays and that's it. The always-on display is bright even in sunlight.",
+   "verified": false,
+   "helpful": 7,
+   "createdAt": "2026-09-19T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1027,
+  "fields": {
+   "product": 29,
+   "user": null,
+   "name": "Victor S.",
+   "rating": 5,
+   "title": "Typing feels amazing",
+   "comment": "The tactile switches are so satisfying. Switching between my laptop and tablet with one key is brilliant.",
+   "verified": true,
+   "helpful": 18,
+   "createdAt": "2026-11-09T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1028,
+  "fields": {
+   "product": 29,
+   "user": null,
+   "name": "Lily P.",
+   "rating": 5,
+   "title": "Built like a tank",
+   "comment": "Solid aluminium frame, no flex at all. The RGB effects are tasteful, not tacky.",
+   "verified": true,
+   "helpful": 9,
+   "createdAt": "2026-10-27T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1029,
+  "fields": {
+   "product": 29,
+   "user": null,
+   "name": "Ahmed K.",
+   "rating": 4,
+   "title": "A bit loud for the office",
+   "comment": "Love it at home, but my coworkers notice the clack. Swapped in quieter switches and it's perfect.",
+   "verified": true,
+   "helpful": 6,
+   "createdAt": "2026-10-01T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1030,
+  "fields": {
+   "product": 30,
+   "user": null,
+   "name": "Olivia T.",
+   "rating": 5,
+   "title": "Cinematic footage",
+   "comment": "The gimbal keeps everything buttery smooth. My travel videos look professional now.",
+   "verified": true,
+   "helpful": 22,
+   "createdAt": "2026-11-06T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1031,
+  "fields": {
+   "product": 30,
+   "user": null,
+   "name": "Noah B.",
+   "rating": 4,
+   "title": "Easy for beginners",
+   "comment": "Obstacle avoidance saved me from a tree on day one. Buy spare batteries — 30 minutes goes fast.",
+   "verified": true,
+   "helpful": 11,
+   "createdAt": "2026-10-16T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1032,
+  "fields": {
+   "product": 30,
+   "user": null,
+   "name": "Sofia M.",
+   "rating": 4,
+   "title": "Folds up tiny",
+   "comment": "Fits in my backpack side pocket. The app is a little clunky but the camera quality makes up for it.",
+   "verified": false,
+   "helpful": 4,
+   "createdAt": "2026-09-24T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1033,
+  "fields": {
+   "product": 31,
+   "user": null,
+   "name": "Jake H.",
+   "rating": 4,
+   "title": "Survived the pool party",
+   "comment": "Got splashed all afternoon and it kept going. Bass is impressive for something this size.",
+   "verified": true,
+   "helpful": 14,
+   "createdAt": "2026-11-03T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1034,
+  "fields": {
+   "product": 31,
+   "user": null,
+   "name": "Amara O.",
+   "rating": 5,
+   "title": "Perfect camping buddy",
+   "comment": "Lasted a whole weekend trip on one charge. The 360 sound fills the campsite.",
+   "verified": true,
+   "helpful": 8,
+   "createdAt": "2026-10-19T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1035,
+  "fields": {
+   "product": 31,
+   "user": null,
+   "name": "Ben C.",
+   "rating": 4,
+   "title": "Great value",
+   "comment": "Sounds better than speakers twice the price. Pairing two together for stereo is a nice bonus.",
+   "verified": true,
+   "helpful": 5,
+   "createdAt": "2026-09-27T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1036,
+  "fields": {
+   "product": 32,
+   "user": null,
+   "name": "Chloe D.",
+   "rating": 4,
+   "title": "Smooth display",
+   "comment": "120Hz makes scrolling and drawing feel fluid. The quad speakers are great for movies in bed.",
+   "verified": true,
+   "helpful": 16,
+   "createdAt": "2026-11-04T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1037,
+  "fields": {
+   "product": 32,
+   "user": null,
+   "name": "Rahul V.",
+   "rating": 5,
+   "title": "Replaced my notebooks",
+   "comment": "I take all my university notes with the stylus now. Handwriting recognition is spot on.",
+   "verified": true,
+   "helpful": 10,
+   "createdAt": "2026-10-11T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1038,
+  "fields": {
+   "product": 32,
+   "user": null,
+   "name": "Emma F.",
+   "rating": 4,
+   "title": "Good, sold out fast",
+   "comment": "Had to wait for a restock but it was worth it. Battery comfortably lasts a full day of classes.",
+   "verified": true,
+   "helpful": 3,
+   "createdAt": "2026-09-17T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1039,
+  "fields": {
+   "product": 33,
+   "user": null,
+   "name": "Mateo R.",
+   "rating": 5,
+   "title": "Mind-blowing immersion",
+   "comment": "Hand tracking feels like magic — no controllers needed for menus. I lose hours in it.",
+   "verified": true,
+   "helpful": 27,
+   "createdAt": "2026-11-07T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1040,
+  "fields": {
+   "product": 33,
+   "user": null,
+   "name": "Ivy N.",
+   "rating": 4,
+   "title": "Fun for the whole family",
+   "comment": "Everyone takes turns on weekends. It gets a little warm after long sessions.",
+   "verified": true,
+   "helpful": 9,
+   "createdAt": "2026-10-23T12:00:00Z"
+  }
+ },
+ {
+  "model": "base.review",
+  "pk": 1041,
+  "fields": {
+   "product": 33,
+   "user": null,
+   "name": "Daniel A.",
+   "rating": 5,
+   "title": "No PC needed",
+   "comment": "Love that it's fully standalone. Setup took five minutes and the lenses are really sharp.",
+   "verified": false,
+   "helpful": 6,
+   "createdAt": "2026-10-02T12:00:00Z"
+  }
+ }
+]

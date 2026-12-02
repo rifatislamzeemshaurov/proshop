@@ -1,0 +1,10 @@
+# Only what the API image needs is let through.
+*
+!manage.py
+!gunicorn.conf.py
+!requirements.txt
+!backend/
+!base/
+**/__pycache__/
+**/*.pyc
+base/tests/
