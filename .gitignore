@@ -1,0 +1,46 @@
+# Secrets: never commit
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Local data: the development database and photos uploaded while testing
+db.sqlite3
+db.sqlite3-*
+media/*.webp
+staticfiles/
+*.log
+
+# Next.js
+frontend-next/node_modules/
+frontend-next/.next/
+frontend-next/out/
+frontend-next/next-env.d.ts
+*.tsbuildinfo
+
+# Terraform state: kept on this machine, contains the infrastructure's secrets
+terraform/.terraform/
+terraform/terraform.tfstate.d/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+
+# Tooling caches
+.ruff_cache/
+.pytest_cache/
+.coverage
+htmlcov/
