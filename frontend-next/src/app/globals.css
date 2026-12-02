@@ -1,0 +1,242 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-display);
+}
+
+:root {
+  --bg: #05040a;
+
+  /* Springs, sampled from their physics (stiffness/damping), so CSS moves exactly like a spring. */
+  --ease-letters: linear(0, 0.055, 0.188, 0.359, 0.535, 0.698, 0.835, 0.942, 1.017, 1.064, 1.088, 1.095, 1.089, 1.077, 1.06, 1.044, 1.028, 1.015, 1.005, 0.998, 0.994, 0.992, 0.991, 0.992, 0.993, 0.994, 1);
+  --t-letters: 930ms;
+  --ease-media: linear(0, 0.032, 0.113, 0.223, 0.345, 0.468, 0.585, 0.69, 0.781, 0.856, 0.916, 0.963, 0.997, 1.02, 1.035, 1.043, 1.046, 1.045, 1.042, 1.037, 1.031, 1.026, 1.02, 1.015, 1.011, 1.007, 1);
+  --t-media: 705ms;
+  --ease-calm: linear(0, 0.05, 0.158, 0.282, 0.401, 0.509, 0.601, 0.678, 0.742, 0.794, 0.835, 0.869, 0.896, 0.917, 0.934, 0.948, 0.959, 0.967, 0.974, 0.979, 0.984, 0.987, 0.99, 0.992, 0.994, 0.995, 1);
+  --t-calm: 940ms;
+  --ease-pill: linear(0, 0.033, 0.116, 0.227, 0.35, 0.473, 0.589, 0.692, 0.781, 0.854, 0.912, 0.957, 0.989, 1.012, 1.026, 1.034, 1.038, 1.037, 1.035, 1.031, 1.027, 1.022, 1.017, 1.013, 1.01, 1.007, 1);
+  --t-pill: 415ms;
+  --ease-panel: linear(0, 0.034, 0.115, 0.22, 0.335, 0.448, 0.553, 0.647, 0.727, 0.795, 0.85, 0.893, 0.927, 0.953, 0.972, 0.986, 0.995, 1.002, 1.005, 1.007, 1.008, 1.008, 1.008, 1.007, 1.006, 1.005, 1);
+  --t-panel: 435ms;
+  --ease-pop: linear(0, 0.056, 0.192, 0.366, 0.548, 0.715, 0.855, 0.963, 1.038, 1.083, 1.105, 1.108, 1.099, 1.082, 1.063, 1.043, 1.026, 1.012, 1.001, 0.994, 0.99, 0.988, 0.988, 0.99, 0.992, 0.994, 1);
+  --t-pop: 540ms;
+  --ease-quick: linear(0, 0.055, 0.191, 0.366, 0.549, 0.719, 0.862, 0.972, 1.049, 1.096, 1.117, 1.119, 1.108, 1.09, 1.068, 1.046, 1.027, 1.011, 0.999, 0.992, 0.987, 0.986, 0.986, 0.988, 0.99, 0.993, 1);
+  --t-quick: 415ms;
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--bg);
+  color: #f4f2ff;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  overflow-x: hidden;
+}
+
+.font-display { font-family: var(--font-display), var(--font-geist-sans), sans-serif; }
+
+/* film grain over everything */
+.noise::before {
+  content: "";
+  position: fixed; inset: 0; pointer-events: none; z-index: 60; opacity: .06;
+  will-change: transform; /* its own layer: scrolling never repaints it */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* frosted glass panel */
+.glass, .glass-flat {
+  background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02));
+  border: 1px solid rgba(255,255,255,.1);
+}
+/* Blurring costs the most of anything on the page, so panels that sit on the plain
+   background, where there is nothing to blur, use .glass-flat and look the same. */
+.glass {
+  backdrop-filter: blur(18px) saturate(160%); /* no -webkit- twin: the minifier would keep only that one */
+}
+
+/* glass that floats over photos: dark enough for its text to be readable on white */
+.glass-dark { background: linear-gradient(135deg, rgba(255,255,255,.08), rgba(255,255,255,.02)), rgba(11,9,20,.6); }
+
+/* shimmering gradient headline text */
+.text-gradient {
+  background: linear-gradient(100deg, #fff 0%, #c9b8ff 30%, #ff7ab6 55%, #ffb84d 80%, #fff 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+  animation: shine 6s steps(120) infinite; /* repaints text, so 20 times a second rather than 60 */
+}
+@keyframes shine { to { background-position: 200% center; } }
+
+/* drifting blurred colour blob: add size + bg colour + position utilities */
+.aurora {
+  position: absolute; border-radius: 9999px; filter: blur(90px); opacity: .55;
+  will-change: transform; /* blurred once, then only moved */
+  animation: float 14s ease-in-out infinite alternate;
+}
+@keyframes float {
+  0% { transform: translate(0,0) scale(1); }
+  100% { transform: translate(80px,-60px) scale(1.25); }
+}
+
+/* fading grid behind hero */
+.grid-lines {
+  background-image:
+    linear-gradient(rgba(255,255,255,.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+}
+
+/* infinite marquee: render the item list twice inside a w-max flex row */
+.marquee { animation: marquee 30s linear infinite; will-change: transform; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+
+/* animated rotating gradient border (element needs a border-radius) */
+.border-spin { position: relative; isolation: isolate; }
+.border-spin::before {
+  content: ""; position: absolute; inset: -1px; border-radius: inherit; z-index: -1; padding: 1px;
+  background: conic-gradient(from var(--a), #7c5cff, #ff5c8a, #ffb84d, #3dd6ff, #7c5cff);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: spin-angle 4s steps(80) infinite;
+}
+.border-spin.overflow-hidden::before { inset: 0; } /* or the box would clip its own border */
+@property --a { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes spin-angle { to { --a: 360deg; } }
+
+::selection { background: #7c5cff; color: white; }
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-thumb { background: #2a2540; border-radius: 8px; }
+
+/* --- Entrances ---------------------------------------------------------------
+   .enter-*  plays as soon as the element exists (no script needed)
+   .reveal   plays when <Reveal> sees it scroll into view
+   --d is the delay. */
+
+.enter-up, .enter-fade, .enter-letter, .enter-media, .enter-card, .enter-pop, .enter-item, .enter-left, .enter-calm {
+  animation-delay: var(--d, 0s); animation-fill-mode: both;
+}
+.enter-fade   { animation-name: from-clear; animation-duration: .3s; }
+.enter-up     { animation-name: from-clear, from-below-20; animation-duration: .3s, var(--t-quick); animation-timing-function: ease, var(--ease-quick); }
+.enter-item   { animation-name: from-clear, from-below-8; animation-duration: .3s, var(--t-quick); animation-timing-function: ease, var(--ease-quick); }
+.enter-left   { animation-name: from-clear, from-left-10; animation-duration: .3s, var(--t-quick); animation-timing-function: ease, var(--ease-quick); }
+.enter-calm   { animation-name: from-clear, from-below-30; animation-duration: var(--t-calm); animation-timing-function: var(--ease-calm); }
+.enter-letter { animation-name: from-clear, from-letter; animation-duration: .3s, var(--t-letters); animation-timing-function: ease, var(--ease-letters); }
+.enter-media  { animation-name: from-clear, from-media; animation-duration: .3s, var(--t-media); animation-timing-function: ease, var(--ease-media); }
+.enter-card   { animation-name: from-clear, from-small-90; animation-duration: .3s, var(--t-quick); animation-timing-function: ease, var(--ease-quick); }
+.enter-pop    { animation-name: from-nothing; animation-duration: var(--t-pop); animation-timing-function: var(--ease-pop); }
+
+@keyframes from-clear    { from { opacity: 0; } }
+@keyframes from-below-8  { from { transform: translateY(8px); } }
+@keyframes from-below-20 { from { transform: translateY(20px); } }
+@keyframes from-below-30 { from { transform: translateY(30px); } }
+@keyframes from-below-60 { from { transform: translateY(60px); } }
+@keyframes from-left-10  { from { transform: translateX(-10px); } }
+@keyframes from-right-40 { from { transform: translateX(40px); } }
+@keyframes from-letter   { from { transform: translateY(80px) rotate(10deg); } }
+@keyframes from-media    { from { transform: scale(.6) rotate(-15deg); } }
+@keyframes from-photo    { from { transform: scale(.9) rotate(-3deg); } }
+@keyframes from-small-90 { from { transform: scale(.9); } }
+@keyframes from-small-95 { from { transform: scale(.95); } }
+@keyframes from-nothing  { from { transform: scale(0); } }
+
+.enter-photo { animation: from-clear .3s ease both, from-photo var(--t-media) var(--ease-media) both; }
+
+.reveal { opacity: 0; }
+.reveal[data-shown] {
+  opacity: 1;
+  animation: from-clear .3s ease var(--d, 0s) both, from-below-30 var(--t-quick) var(--ease-quick) var(--d, 0s) both;
+}
+.reveal-card[data-shown] { animation: from-clear .7s cubic-bezier(.2,.8,.2,1) var(--d, 0s) both, from-below-60 .7s cubic-bezier(.2,.8,.2,1) var(--d, 0s) both; }
+.reveal-scale[data-shown] { animation: from-clear .3s ease var(--d, 0s) both, from-small-95 var(--t-quick) var(--ease-quick) var(--d, 0s) both; }
+.reveal-right[data-shown] { animation: from-clear .3s ease var(--d, 0s) both, from-right-40 var(--t-quick) var(--ease-quick) var(--d, 0s) both; }
+/* fills from nothing to its own width */
+.reveal-bar { opacity: 1; transform-origin: left; transform: scaleX(0); }
+.reveal-bar[data-shown] { animation: none; transform: none; transition: transform .8s cubic-bezier(.25,.1,.35,1); }
+
+/* --- Hero ---------------------------------------------------------------------- */
+
+/* --p goes 0 -> 1 while the hero scrolls away (useScrollProgress) */
+.hero-fade  { transform: scale(calc(1 - var(--p, 0) * .15)); opacity: calc(1 - var(--p, 0) * 1.25); will-change: transform, opacity; }
+.hero-drift { transform: translateY(calc(var(--p, 0) * 200px)); will-change: transform; }
+.orbit      { animation: turn 40s linear infinite; will-change: transform; }
+.orbit-back { animation: turn 60s linear infinite reverse; will-change: transform; }
+@keyframes turn { to { transform: rotate(360deg); } }
+.bob { animation: bob 5s ease-in-out var(--d, 0s) infinite; will-change: transform; }
+@keyframes bob { 50% { transform: translateY(-16px); } }
+
+/* one word at a time slides up into the line: 4 words, 2.4s each */
+.rotator { display: inline-grid; overflow: hidden; vertical-align: bottom; height: 1em; }
+.rotator > * { grid-area: 1 / 1; justify-self: start; transform: translateY(100%); animation: word 9.6s cubic-bezier(.7,0,.3,1) var(--d) infinite backwards, shine 6s steps(120) infinite; }
+@keyframes word {
+  0%          { transform: translateY(100%); }
+  5.2%, 19.8% { transform: translateY(0); }
+  25%, 100%   { transform: translateY(-100%); }
+}
+
+/* --- Product card -------------------------------------------------------------- */
+
+.tilt {
+  --x: .5; --y: .5;
+  transform: rotateX(calc((.5 - var(--y)) * 20deg)) rotateY(calc((var(--x) - .5) * 20deg));
+  transform-style: preserve-3d;
+  transition: transform .35s cubic-bezier(.2,.8,.2,1.15);
+}
+.tilt-glow { background: radial-gradient(400px circle at calc(var(--x) * 100%) calc(var(--y) * 100%), color-mix(in srgb, var(--accent) 33%, transparent), transparent 60%); }
+
+/* --- Active pill ---------------------------------------------------------------- */
+
+.sliding-pill { position: absolute; left: 0; top: 0; opacity: 0; pointer-events: none; }
+.sliding-pill[data-ready] { transition: transform var(--t-pill) var(--ease-pill), width var(--t-pill) var(--ease-pill), height var(--t-pill) var(--ease-pill); }
+
+/* --- Drawers, overlays and the chat: data-open picks the direction ------------------ */
+
+.fade-panel  { animation: from-clear .3s ease both; }
+.fade-panel[data-open=false]  { animation: to-clear .3s ease both; }
+.slide-panel { animation: from-edge var(--t-panel) var(--ease-panel) both; }
+.slide-panel[data-open=false] { animation: to-edge .28s cubic-bezier(.4,0,1,1) both; }
+.drop-panel  { animation: from-drop var(--t-quick) var(--ease-quick) both; }
+.chat-panel  { transform-origin: bottom right; animation: from-clear .25s ease both, from-chat var(--t-panel) var(--ease-panel) both; }
+.chat-panel[data-open=false] { animation: to-chat .2s ease-in both; }
+@keyframes to-clear  { to { opacity: 0; } }
+@keyframes from-edge { from { transform: translateX(100%); } }
+@keyframes to-edge   { to { transform: translateX(100%); } }
+@keyframes from-drop { from { transform: translateY(-30px) scale(.97); } }
+@keyframes from-chat { from { transform: translateY(24px) scale(.97); } }
+@keyframes to-chat   { to { opacity: 0; transform: translateY(24px) scale(.97); } }
+
+/* a row that slides away, then closes the gap it leaves */
+.leaving { animation: to-right .25s ease both; }
+@keyframes to-right { 60% { opacity: 0; transform: translateX(80px); } to { opacity: 0; transform: translateX(80px); margin-bottom: -106px; } } /* a row's height */
+
+/* opens to its natural height */
+.unfold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .3s ease, opacity .3s ease, visibility .3s; }
+.unfold[data-open=true] { grid-template-rows: 1fr; opacity: 1; visibility: visible; }
+.unfold > * { overflow: hidden; min-height: 0; }
+
+.dots > * { animation: dot 1.1s ease-in-out var(--d, 0s) infinite; }
+@keyframes dot { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+
+/* Sections far below the fold cost nothing until they come near. */
+.later { content-visibility: auto; contain-intrinsic-size: auto 480px; }
+
+/* A decorative loop that is off screen waits (Effects.tsx marks it). */
+[data-paused], [data-paused]::before, .rotator[data-paused] > * { animation-play-state: paused !important; }
+
+/* --- Light version -----------------------------------------------------------------
+   For browsers drawing without a graphics card (Effects.tsx sets data-lite). The same
+   look, but nothing large is blurred again, or moved, on every frame. */
+:root[data-lite] * { backdrop-filter: none !important; }
+:root[data-lite] .glass { background: linear-gradient(135deg, rgba(255,255,255,.1), rgba(255,255,255,.04)), rgba(16,13,28,.88); }
+:root[data-lite] .noise::before { display: none; }
+:root[data-lite] :is(.aurora, .orbit, .orbit-back, .bob, .text-gradient) { animation: none; }
+:root[data-lite] .border-spin::before { animation: none; }
+:root[data-lite] .rotator > * { animation: word 9.6s cubic-bezier(.7,0,.3,1) var(--d) infinite backwards; } /* words still turn, without the shimmer */
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, ::before, ::after { animation-duration: .01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+  .rotator > * { animation: none !important; }
+  .rotator > :first-child { transform: none; }
+  .marquee, .aurora, .orbit, .orbit-back, .bob { animation: none !important; }
+  .tilt, .hero-drift, .hero-fade { transform: none; opacity: 1; }
+}
