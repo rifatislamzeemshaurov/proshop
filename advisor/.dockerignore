@@ -1,0 +1,7 @@
+# Only what the advisor image needs is let through.
+*
+!requirements.txt
+!api.py
+!catalog.py
+!config.py
+!index.py
