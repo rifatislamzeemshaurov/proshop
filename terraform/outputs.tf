@@ -31,3 +31,8 @@ output "advisor_repository" {
 output "cluster" {
   value = aws_ecs_cluster.main.name
 }
+
+output "dashboard_url" {
+  description = "Traffic, copies running, response times, errors and the database, on one page"
+  value       = "https://${local.region}.console.aws.amazon.com/cloudwatch/home?region=${local.region}#dashboards/dashboard/${aws_cloudwatch_dashboard.main.dashboard_name}"
+}

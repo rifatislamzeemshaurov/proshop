@@ -24,6 +24,9 @@ resource "aws_lb_target_group" "app" {
   target_type          = "ip"
   vpc_id               = aws_vpc.main.id
   deregistration_delay = 20
+  # Send each request to the copy with the least work in hand, so a few long advisor
+  # answers don't pile up on one copy while another sits idle.
+  load_balancing_algorithm_type = "least_outstanding_requests"
 
   health_check {
     path                = each.value.health
@@ -169,6 +172,11 @@ resource "aws_ecs_cluster" "main" {
   name = local.name
 }
 
+resource "aws_ecs_cluster_capacity_providers" "main" {
+  cluster_name       = aws_ecs_cluster.main.name
+  capacity_providers = ["FARGATE", "FARGATE_SPOT"]
+}
+
 resource "aws_cloudwatch_log_group" "app" {
   for_each          = toset(["api", "advisor"])
   name              = "/ecs/${local.name}-${each.key}"
@@ -199,6 +207,10 @@ locals {
         EMAIL_FROM           = "ProShop <${local.email_from}>"
         ADMIN_EMAIL          = var.admin_email
         TRUSTED_PROXIES      = "2" # CloudFront and the load balancer
+        # Fixed here, because the database connection budget (scaling.tf) is worked out from them.
+        WEB_WORKERS  = tostring(local.api_workers)
+        WEB_THREADS  = "4"
+        DB_POOL_SIZE = tostring(local.db_pool_size)
       }
       secrets = local.api_secret_names
     }
@@ -213,6 +225,10 @@ locals {
         QDRANT_URL      = var.qdrant_url
         OPENAI_MODEL    = var.openai_model
         TRUSTED_PROXIES = "2"
+        # Each copy keeps its own count, so the site-wide limits are shared out between
+        # the most copies that can run: together they can never go over.
+        ADVISOR_LLM_PER_DAY = tostring(local.advisor_llm_per_copy)
+        ADVISOR_PER_DAY     = tostring(local.advisor_visitor_per_copy)
       }
       secrets = local.advisor_secret_names
     }
@@ -262,9 +278,32 @@ resource "aws_ecs_service" "app" {
   name                              = each.key
   cluster                           = aws_ecs_cluster.main.id
   task_definition                   = aws_ecs_task_definition.app[each.key].arn
-  desired_count                     = var.desired_count
-  launch_type                       = "FARGATE"
+  desired_count                     = local.scaling[each.key].min
   health_check_grace_period_seconds = 180
+
+  # A release starts the new copies before stopping the old ones, so capacity never dips.
+  deployment_minimum_healthy_percent = 100
+  deployment_maximum_percent         = 200
+
+  # The minimum always runs on regular Fargate; copies added under load may use Spot.
+  capacity_provider_strategy {
+    capacity_provider = "FARGATE"
+    base              = local.scaling[each.key].min
+    weight            = 1
+  }
+  dynamic "capacity_provider_strategy" {
+    for_each = var.use_fargate_spot ? [1] : []
+    content {
+      capacity_provider = "FARGATE_SPOT"
+      weight            = 3
+    }
+  }
+
+  # Autoscaling owns the number of copies once the service exists; without this every
+  # deploy would reset it to the minimum in the middle of a busy period.
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
 
   # A release that never becomes healthy is undone automatically.
   deployment_circuit_breaker {
@@ -291,5 +330,6 @@ resource "aws_ecs_service" "app" {
     aws_iam_role_policy_attachment.execution,
     aws_route_table_association.public,
     aws_vpc_security_group_ingress_rule.db_from_api,
+    aws_ecs_cluster_capacity_providers.main,
   ]
 }

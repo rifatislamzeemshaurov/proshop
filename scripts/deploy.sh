@@ -88,6 +88,7 @@ DISTRIBUTION=$(tf_output cloudfront_id)
 SITE_BUCKET=$(tf_output frontend_bucket)
 MEDIA_BUCKET=$(tf_output media_bucket)
 CLUSTER=$(tf_output cluster)
+DASHBOARD=$(tf_output dashboard_url)
 
 # --- 5. The files ------------------------------------------------------------------------------
 # Scripts and styles go first and pages last, so a visitor never gets a page whose files
@@ -163,3 +164,4 @@ echo "  Shop             $SITE_URL"
 [ "$USE_DOMAIN" = true ] && echo "  CloudFront link  $CLOUDFRONT_URL  (redirects to the shop)"
 echo "  Admin dashboard  $SITE_URL/admin   sign in as $(read_env ADMIN_EMAIL), password in .env (ADMIN_PASSWORD)"
 echo "  Django admin     $SITE_URL/django-admin/"
+echo "  Dashboard        $DASHBOARD"

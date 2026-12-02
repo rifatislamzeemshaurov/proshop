@@ -69,7 +69,8 @@ $UseDomain = (Read-EnvValue "USE_CUSTOM_DOMAIN" "false").ToLower() -eq "true"
 $env:TF_VAR_project_name = $ProjectName
 $env:TF_VAR_use_custom_domain = "$UseDomain".ToLower()
 foreach ($name in "DOMAIN_NAME", "APP_SUBDOMAIN", "CONTAINER_CPU", "CONTAINER_MEMORY", "ADVISOR_CPU", "ADVISOR_MEMORY",
-    "DESIRED_COUNT", "DB_INSTANCE_CLASS", "ADMIN_EMAIL", "ADMIN_PASSWORD", "STRIPE_SECRET_KEY",
+    "API_MIN_TASKS", "API_MAX_TASKS", "ADVISOR_MIN_TASKS", "ADVISOR_MAX_TASKS", "USE_FARGATE_SPOT", "DB_INSTANCE_CLASS",
+    "ENABLE_WAF", "CHAT_PER_MINUTE", "ADVISOR_LLM_PER_DAY", "ALARM_EMAIL", "ADMIN_EMAIL", "ADMIN_PASSWORD", "STRIPE_SECRET_KEY",
     "OPENAI_API_KEY", "OPENAI_MODEL", "QDRANT_URL", "QDRANT_API_KEY") {
     if (Read-EnvValue $name) { Set-Item "Env:TF_VAR_$($name.ToLower())" (Read-EnvValue $name) }
 }

@@ -107,6 +107,7 @@ $distribution = terraform -chdir=terraform output -raw cloudfront_id
 $siteBucket = terraform -chdir=terraform output -raw frontend_bucket
 $mediaBucket = terraform -chdir=terraform output -raw media_bucket
 $cluster = terraform -chdir=terraform output -raw cluster
+$dashboard = terraform -chdir=terraform output -raw dashboard_url
 Assert-Success "terraform output"
 
 # --- 5. The files ------------------------------------------------------------------------------
@@ -189,3 +190,4 @@ Write-Host "  Shop             $siteUrl" -ForegroundColor Cyan
 if ($UseDomain) { Write-Host "  CloudFront link  $cloudfrontUrl  (redirects to the shop)" }
 Write-Host "  Admin dashboard  $siteUrl/admin   sign in as $(Read-EnvValue 'ADMIN_EMAIL'), password in .env (ADMIN_PASSWORD)"
 Write-Host "  Django admin     $siteUrl/django-admin/"
+Write-Host "  Dashboard        $dashboard"

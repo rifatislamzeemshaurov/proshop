@@ -61,6 +61,7 @@ with one command and comes down with another.
 | 🔐 **Security first** | Argon2id passwords, 15-minute in-memory access tokens with an HttpOnly refresh cookie, per-page Content-Security-Policy, account lockout, scoped rate limits and signed single-use email links. |
 | ⚡ **Fast by design** | Every page is pre-rendered and served from CloudFront; responsive WebP images; CSS-only animations that run off the main thread, with a lighter mode for devices without a GPU. |
 | ☁️ **Production AWS stack** | CloudFront, S3, ALB, ECS Fargate, RDS PostgreSQL in private subnets, SES email, secrets in SSM, all in Terraform and tested offline. |
+| 📈 **Scales with traffic** | Both services add and remove copies automatically (CPU and requests per copy), extra copies on Fargate Spot, per-visitor limits at the edge with AWS WAF, a database connection budget checked at plan time, CloudWatch alarms and a dashboard. |
 | 🚀 **One-command deploy and teardown** | Builds the site and both container images, applies Terraform, uploads, waits for healthy services (with automatic rollback) and smoke-tests the live domain. |
 
 ## Screenshots
@@ -94,12 +95,12 @@ with one command and comes down with another.
 
 ```mermaid
 flowchart LR
-    U([Browser]) -->|HTTPS| CF[CloudFront<br/>+ edge function]
+    U([Browser]) -->|HTTPS| CF[CloudFront<br/>+ edge function + WAF]
     CF -->|static pages| S3F[(S3<br/>storefront)]
     CF -->|/images/*| S3M[(S3<br/>product photos)]
     CF -->|/api/*, /django-admin/*| ALB[Application<br/>Load Balancer]
-    ALB --> API[Django API<br/>ECS Fargate]
-    ALB -->|/api/chat| ADV[AI advisor<br/>ECS Fargate]
+    ALB --> API[Django API<br/>ECS Fargate, autoscaled]
+    ALB -->|/api/chat| ADV[AI advisor<br/>ECS Fargate, autoscaled]
     API --> RDS[(RDS PostgreSQL<br/>private subnets)]
     API --> S3M
     API --> SES[Amazon SES]
@@ -126,7 +127,7 @@ decisions behind them are in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 | API | Python 3.14, Django 6.1, Django REST Framework, SimpleJWT, psycopg 3 (connection pool), Pillow, boto3 |
 | AI advisor | FastAPI, Qdrant, FastEmbed (`BAAI/bge-small-en-v1.5`, ONNX), OpenAI-compatible chat completions |
 | Data | PostgreSQL 17 (RDS, encrypted), S3 (photos), Qdrant Cloud (vectors) |
-| Infrastructure | Terraform, AWS: CloudFront, CloudFront Functions, S3, ALB, ECS Fargate, ECR, RDS, SES, ACM, Route 53, SSM, CloudWatch |
+| Infrastructure | Terraform, AWS: CloudFront, CloudFront Functions, WAF, S3, ALB, ECS Fargate (+ Spot), Application Auto Scaling, ECR, RDS, SES, ACM, Route 53, SSM, CloudWatch, SNS |
 | Delivery | Docker (multi-stage, non-root), GitHub Actions, PowerShell + Bash deploy scripts |
 
 ## Security
@@ -225,7 +226,7 @@ tests against a real PostgreSQL 17 service.
 The deploy script verifies the AWS account, builds the static site and both container images, pushes them to
 ECR, registers the Stripe webhook, runs `terraform apply`, uploads the site, waits for both services to become
 healthy (ECS rolls back a release that never does) and smoke-tests the live domain. See
-**[DEPLOYMENT.md](DEPLOYMENT.md)** for setup, email (SES), operations and costs.
+**[DEPLOYMENT.md](DEPLOYMENT.md)** for setup, email (SES), [scaling](DEPLOYMENT.md#8-scaling), operations and costs.
 
 ## Project structure
 

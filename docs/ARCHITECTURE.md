@@ -15,7 +15,9 @@ flowchart TB
     subgraph Edge["AWS edge"]
         R53[Route 53] --> CF[CloudFront]
         CFF[[CloudFront Function<br/>redirect *.cloudfront.net → custom domain]]
+        WAF[[AWS WAF<br/>per-visitor rate limits]]
         CF -.-> CFF
+        CF -.-> WAF
     end
 
     subgraph Storage["S3 (private, Origin Access Control)"]
@@ -26,8 +28,8 @@ flowchart TB
     subgraph VPC
         subgraph Public["Public subnets (2 AZ)"]
             ALB[Application Load Balancer<br/>CloudFront prefix list + secret header]
-            API[ECS Fargate: Django API<br/>gunicorn]
-            ADV[ECS Fargate: AI advisor<br/>uvicorn]
+            API[ECS Fargate: Django API<br/>gunicorn, 1-6 copies]
+            ADV[ECS Fargate: AI advisor<br/>uvicorn, 1-4 copies]
         end
         subgraph Private["Private subnets (no internet route)"]
             RDS[(RDS PostgreSQL 17<br/>encrypted, TLS verified)]
@@ -297,9 +299,46 @@ flowchart LR
 - **Deployment safety.** ECS deployment circuit breakers roll back a release that never becomes healthy; the
   site upload order (assets before HTML) means no visitor ever loads a page whose scripts are missing.
 - **Testing infrastructure.** `terraform test` builds the complete stack against a mocked AWS provider in CI,
-  covering configurations with and without a custom domain, production backups and input validation.
+  covering configurations with and without a custom domain, production backups, scaling limits and input
+  validation.
 - **Teardown.** The destroy script removes everything (keeping a final database snapshot for `prod`) and
   deregisters the Stripe webhook.
+
+### Scaling
+
+```mermaid
+flowchart LR
+    T([Traffic]) --> CF[CloudFront<br/>static pages, photos,<br/>catalog cached 5 min]
+    CF --> WAF{AWS WAF<br/>per-visitor limits}
+    WAF -->|429| T
+    WAF --> ALB[ALB<br/>least outstanding requests]
+    ALB --> API[API copies<br/>1-6]
+    ALB --> ADV[Advisor copies<br/>1-4]
+    CW[CloudWatch<br/>CPU, requests per copy] -->|target tracking| AS[Application<br/>Auto Scaling]
+    AS -->|add / remove| API
+    AS -->|add / remove| ADV
+    API --> RDS[(PostgreSQL<br/>connection budget)]
+```
+
+- **What scales on its own.** Pages, scripts and photos are static files on CloudFront and S3, so a traffic
+  spike mostly never reaches a container. The catalog API is cached at the edge as well.
+- **Services.** Each ECS service tracks two targets: CPU (60% API, 50% advisor) and ALB requests per copy
+  (600 a minute API, 120 advisor, because an advisor answer mostly waits on the LLM with little CPU). It grows
+  when either is over target and shrinks only when both are under; scale-out cooldown 60 s, scale-in 300 s.
+  The minimum is 2 in production, one per availability zone. Terraform ignores the running count after
+  creation, so a deploy never resets it, and releases start new copies before stopping old ones.
+- **Capacity.** The minimum runs on regular Fargate; copies added under load run on Fargate Spot (1:3), about
+  70% cheaper, which is safe because the minimum is never Spot.
+- **Shared limits.** Counters inside a container multiply with the number of copies. Per-visitor limits are
+  therefore enforced once for the whole site by AWS WAF rate-based rules at CloudFront (returning the same 429
+  body the services use), and the advisor's daily LLM ceiling is divided by its maximum copy count, so the total
+  can never exceed it at any size.
+- **Database.** RDS has fixed compute with storage autoscaling (20 to 100 GB). Every API process holds its own
+  connection pool, so a plan-time precondition checks that `max copies × workers × pool size` stays under 80%
+  of the instance's `max_connections`.
+- **Observability.** CloudWatch alarms (service at its maximum for 15 minutes, 5xx rate over 2%, p95 latency,
+  unhealthy targets, database CPU, credits, connections and storage) notify by email through SNS; one dashboard
+  shows requests, running copies, latency, errors, CPU, the database and WAF blocks.
 
 ## 9. Continuous integration
 

@@ -150,6 +150,7 @@ resource "aws_cloudfront_distribution" "main" {
   comment             = local.name
   aliases             = var.use_custom_domain ? [local.fqdn] : []
   default_root_object = "index.html"
+  web_acl_id          = var.enable_waf ? aws_wafv2_web_acl.site[0].arn : null
 
   viewer_certificate {
     cloudfront_default_certificate = !var.use_custom_domain

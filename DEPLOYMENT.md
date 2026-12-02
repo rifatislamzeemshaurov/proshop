@@ -9,7 +9,8 @@ Everything needed to put ProShop on AWS, run it and take it down again. Commands
 Browser ──HTTPS──> Route 53 ──> CloudFront ──┬──> S3, private        the site (Next.js, static files)
                                              ├──> S3, private        product photos   /images/*
                                              └──> Load balancer ──┬──> ECS Fargate: Django     /api/*, /django-admin/*
-                                                  CloudFront only └──> ECS Fargate: advisor    /api/chat
+                  AWS WAF: per-visitor limits     CloudFront only └──> ECS Fargate: advisor    /api/chat
+                                                                       (each 1 to N copies, added and removed by load)
 Django ──> RDS PostgreSQL (private subnet) · S3 photos · Amazon SES · Stripe
 Advisor ──> Qdrant Cloud · OpenAI · the store's public API
 ```
@@ -21,6 +22,7 @@ Advisor ──> Qdrant Cloud · OpenAI · the store's public API
   requests carrying a secret header that this distribution adds.
 - The database lives in subnets with no internet route; only the API's security group may reach it, over TLS
   that is verified against Amazon's certificate authority.
+- Both services scale automatically with traffic; see [Scaling](#8-scaling).
 
 ## 2. One-time setup
 
@@ -34,7 +36,8 @@ Advisor ──> Qdrant Cloud · OpenAI · the store's public API
 **Accounts:** Stripe (test or live keys), Qdrant Cloud (the cluster in `.env`), optionally OpenAI.
 
 **AWS permissions:** the keys in `.env` must be able to manage S3, ECR, ECS, IAM roles, EC2 networking,
-Elastic Load Balancing, RDS, CloudFront, CloudWatch Logs, SSM Parameter Store, ACM, Route 53 and SES.
+Elastic Load Balancing, Application Auto Scaling, RDS, CloudFront, WAF, CloudWatch, SNS, SSM Parameter Store,
+ACM, Route 53 and SES.
 `AdministratorAccess` on your own account is the simple choice.
 
 **Domain:** `DOMAIN_NAME` must be a public hosted zone in the same account's Route 53. Bought elsewhere?
@@ -119,26 +122,60 @@ final database snapshot is kept in RDS. Your hosted zone and the Qdrant catalog 
 |---|---|
 | Release a change | run the deploy script again |
 | Logs | `aws logs tail /ecs/proshop-dev-api --follow` (or `-advisor`) |
-| More capacity | raise `DESIRED_COUNT`, `CONTAINER_CPU`, `CONTAINER_MEMORY` in `.env`, deploy |
+| What it's doing | the CloudWatch dashboard (`terraform output dashboard_url`, also printed by the deploy) |
+| More capacity | it scales by itself; to allow more, raise `API_MAX_TASKS` / `ADVISOR_MAX_TASKS` in `.env`, deploy |
 | Another admin | promote a user in the admin dashboard (Users → edit → Admin access) |
 | Rotate a key | change it in `.env`, deploy |
 
-## 8. Costs
+## 8. Scaling
 
-Roughly, one environment in `ap-south-1` running all month:
+Nobody needs to touch anything when traffic rises or falls.
 
-| | per month |
-|---|---|
-| Load balancer | about $18 |
-| Two Fargate tasks (0.25 vCPU each; 0.5 and 1 GB) | about $21 |
-| RDS `db.t4g.micro` with 20 GB | about $15 |
-| Public IPv4 addresses (load balancer and tasks) | about $15 |
-| CloudFront, S3, SES, Parameter Store, logs, ECR | a few dollars at shop-demo traffic |
-| **Total** | **about $70**, plus OpenAI and Qdrant usage |
+| Part | Share of the work | How it scales |
+|---|---|---|
+| Pages, scripts, photos | almost every request | CloudFront and S3, without limit |
+| Catalog API (`/api/products/*`) | most API reads | cached at CloudFront for up to 5 minutes |
+| Django API | sign-in, bag, orders, admin | **1 to 6 copies** (2 minimum in prod); more when CPU > 60% or > 600 requests a minute per copy |
+| AI advisor | chat | **1 to 4 copies** (2 minimum in prod); more when CPU > 50% or > 120 questions a minute per copy |
+| PostgreSQL | API only | fixed size; storage grows by itself from 20 to 100 GB |
 
-Destroy `dev` and `test` when you aren't using them.
+- **Growing** takes 1 to 3 minutes; **shrinking** waits 5 quiet minutes. A release starts the new copies before
+  stopping the old ones, and never resets the number that is running.
+- **Copies added under load run on Fargate Spot** (`USE_FARGATE_SPOT`), about 70% cheaper. AWS may take one back
+  with two minutes' notice; the minimum always runs on regular Fargate, so the site stays up.
+- **Limits hold at any size.** Each copy counts its own limits, so per-visitor limits are counted once for the
+  whole site by AWS WAF at CloudFront (`CHAT_PER_MINUTE` advisor messages a minute, 3,000 API requests per
+  five minutes), and the advisor's daily OpenAI ceiling (`ADVISOR_LLM_PER_DAY`) is shared out between the most
+  copies that can run, so all of them together can never spend more.
+- **The database has a connection budget.** Every API copy keeps up to 8 connections open. If `API_MAX_TASKS`
+  could use more than 80% of what `DB_INSTANCE_CLASS` allows, the deploy stops and says which to change
+  (`db.t4g.micro`: up to 6 API copies; `db.t4g.small`: up to 16).
+- **Alarms** email `ALARM_EMAIL` (or `ADMIN_EMAIL`) when a service has sat at its maximum for 15 minutes, more
+  than 2% of requests fail, responses get slow, a copy is unhealthy, or the database runs short of CPU,
+  CPU credits, connections or storage. Click the confirmation link AWS sends first.
 
-## 9. Troubleshooting
+To see it work, put load on a **test** environment (never prod, and never with a live OpenAI key), for example
+with [k6](https://k6.io/), and watch "Copies running" on the dashboard.
+
+## 9. Costs
+
+Roughly, one environment in `ap-south-1` running all month at quiet traffic:
+
+| | dev / test | prod |
+|---|---|---|
+| Load balancer | about $18 | about $18 |
+| Fargate at the minimum (0.5 vCPU, 1 GB per copy) | 2 copies, about $38 | 4 copies, about $76 |
+| RDS `db.t4g.micro` with 20 GB | about $15 | about $15 |
+| Public IPv4 addresses (load balancer and copies) | about $15 | about $22 |
+| AWS WAF | about $8 | about $8 |
+| CloudWatch alarms and dashboard | about $4 | about $4 |
+| CloudFront, S3, SES, Parameter Store, logs, ECR | a few dollars | a few dollars |
+| **Total** | **about $100** | **about $145** |
+
+Plus OpenAI and Qdrant usage. An extra copy during a busy spell costs about 1.3 cents an hour on Spot (3 cents
+on regular Fargate), only while it runs. Destroy `dev` and `test` when you aren't using them.
+
+## 10. Troubleshooting
 
 **"AWS rejected the credentials"**: the keys are wrong, deactivated, or the account is suspended
 (for example over an unpaid bill). Create new keys in IAM once the account is active again.
