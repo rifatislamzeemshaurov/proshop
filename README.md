@@ -149,32 +149,59 @@ decisions behind them are in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 
 ## Getting started
 
-**Prerequisites:** Python 3.12+ with [uv](https://docs.astral.sh/uv/), Node.js 20+.
+**Prerequisites:** [uv](https://docs.astral.sh/uv/) (it installs Python 3.14 for you) and Node.js 20+.
 
-All configuration lives in a single `.env` next to `manage.py`. Copy [`.env.example`](.env.example), which
-documents every setting; nothing else holds a key, and the file never enters git or a container image.
+### 1. Configure
+
+All configuration lives in a single `.env` next to `manage.py`. [`.env.example`](.env.example) documents every
+setting; nothing else holds a key, and the file never enters git or a container image.
 
 ```bash
-cp .env.example .env            # set DJANGO_DEBUG=True for local development
+git clone https://github.com/rifatislamzeemshaurov/proshop.git
+cd proshop
+cp .env.example .env
+```
 
-# 1. API on http://127.0.0.1:8000
+Then fill in `.env`:
+
+| Setting | Needed locally? | |
+|---|---|---|
+| `DJANGO_SECRET_KEY` | **yes** | generate one: `python -c "import secrets; print(secrets.token_urlsafe(64))"` |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | recommended | the first run creates this admin account (dashboard at `/admin`) |
+| `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY` | for checkout | Stripe **test** keys; without them checkout explains that payments are unavailable |
+| `OPENAI_API_KEY` | optional | without it the advisor answers with grounded template replies |
+| `QDRANT_URL`, `QDRANT_API_KEY` | optional | without them the advisor uses an embedded local vector store |
+| `SMTP_USERNAME`, `SMTP_PASSWORD` | optional | without them activation and reset emails are printed in Django's terminal |
+
+`DJANGO_DEBUG=True` is already set in the template for local development.
+
+### 2. Run (three terminals, each starting from the project root)
+
+```bash
+# API on http://127.0.0.1:8000
 uv venv --python 3.14 .venv
 uv pip install -r requirements.txt
-.venv/bin/python manage.py bootstrap     # migrations + starter catalog (Windows: .venv\Scripts\python)
+.venv/bin/python manage.py bootstrap      # database, starter catalog, admin account  (Windows: .venv\Scripts\python)
 .venv/bin/python manage.py runserver
+```
 
-# 2. AI advisor on http://127.0.0.1:8001
+```bash
+# AI advisor on http://127.0.0.1:8001 (the first start downloads a small embedding model)
 cd advisor
 uv venv --python 3.14 .venv && uv pip install -r requirements.txt
 .venv/bin/python -m uvicorn api:app --port 8001
-
-# 3. Storefront on http://localhost:3000
-cd frontend-next && npm install && npm run dev
 ```
 
-The dev server proxies `/api` and `/images` to Django and `/api/chat` to the advisor, mirroring CloudFront's
-routing in production. Without SMTP settings, emails are printed to Django's console. Without a Qdrant URL
-the advisor uses an embedded local store; without an LLM key it answers with grounded templates.
+```bash
+# Storefront on http://localhost:3000
+cd frontend-next
+npm install
+npm run dev
+```
+
+Open http://localhost:3000. The dev server proxies `/api` and `/images` to Django and `/api/chat` to the
+advisor, mirroring CloudFront's routing in production. `npm run build && npm start` serves the production
+build exactly the way AWS does.
 
 ## Testing
 
