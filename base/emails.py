@@ -92,6 +92,19 @@ def password_reset(user):
     )
 
 
+def two_factor_on(user):
+    _send(
+        user.email, 'Two-step sign-in is on for your ProShop admin account',
+        heading='Two-step sign-in is on',
+        text='Signing in to your ProShop admin account now also needs a code from your authenticator app. '
+             'Keep your recovery codes somewhere safe: each one lets you in once if you lose your phone.',
+        button='Open the admin dashboard',
+        link=f'{settings.SITE_URL}/admin',
+        note='If this was not you, someone knows your password: reset it right away, and ask another admin to '
+             'reset your two-step sign-in.',
+    )
+
+
 def password_changed(user):
     _send(
         user.email, 'Your ProShop password was changed',

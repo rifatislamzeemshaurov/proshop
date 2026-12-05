@@ -10,4 +10,5 @@ pillow~=13.0
 stripe~=17.1
 boto3~=1.44
 whitenoise~=6.12
+segno~=1.6
 gunicorn~=27.0.1; sys_platform != "win32"

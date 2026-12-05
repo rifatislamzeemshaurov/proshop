@@ -67,7 +67,7 @@ class Platform(ApiTest):
     def test_every_endpoint_is_closed_unless_listed_here(self):
         """A new view must be made public on purpose. (Refresh answers 401: there is no cookie here.)"""
         public = {
-            'token_obtain_pair', 'logout', 'register', 'activate', 'activate-resend',
+            'token_obtain_pair', 'login-code', 'logout', 'register', 'activate', 'activate-resend',
             'password-forgot', 'password-check', 'password-reset', 'stripe-webhook',
             'products', 'products-all', 'top-products', 'product-categories', 'product',
             'product-reviews',  # reading them; posting one needs an account

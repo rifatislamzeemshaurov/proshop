@@ -9,12 +9,14 @@ from django.test import override_settings
 from rest_framework.test import APIClient, APITestCase
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from base.models import Product
+from base import two_factor
+from base.models import Product, TwoFactor
 
 logging.getLogger('django.request').setLevel(logging.ERROR)  # expected 4xx answers are not news
 
 PASSWORD = 'Corr3ct-Horse!'
 COOKIE = '__Secure-proshop_refresh'
+ADMIN_SECRET = 'JBSWY3DPEHPK3PXP'  # every test admin's authenticator
 
 
 @override_settings(
@@ -37,12 +39,20 @@ class ApiTest(APITestCase):
     def make_user(self, email='buyer@shop.test', **extra):
         return User.objects.create_user(username=email, email=email, password=PASSWORD, first_name='Buyer', **extra)
 
-    def make_admin(self, email='admin@shop.test'):
-        return self.make_user(email, is_staff=True)
+    def make_admin(self, email='admin@shop.test', two_factor_on=True):
+        user = self.make_user(email, is_staff=True)
+        if two_factor_on:
+            TwoFactor.objects.create(user=user, secret=ADMIN_SECRET, confirmed=True)
+        return user
 
-    def as_user(self, user):
+    def as_user(self, user, verified=True):
+        """A client signed in as this user. An admin's session has passed two-step sign-in unless verified=False."""
+        refresh = RefreshToken.for_user(user)
+        record = two_factor.enrolled(user)
+        if record and verified:
+            refresh[two_factor.CLAIM] = two_factor.fingerprint(record)
         client = APIClient()
-        client.credentials(HTTP_AUTHORIZATION=f'Bearer {RefreshToken.for_user(user).access_token}')
+        client.credentials(HTTP_AUTHORIZATION=f'Bearer {refresh.access_token}')
         return client
 
     def login(self, email='buyer@shop.test', password=PASSWORD, client=None, **headers):

@@ -6,7 +6,7 @@ from django.db import IntegrityError, transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import generics
 from rest_framework.exceptions import AuthenticationFailed, PermissionDenied, Throttled, ValidationError
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -21,6 +21,7 @@ from base.serializers import (
     ProfileSerializer, RegisterSerializer, UserSerializer, check_password_strength,
 )
 from base.throttling import limit_emails
+from base.two_factor import CLAIM, IsAdmin, enrolled, make_ticket
 
 BAD_LINK = 'This link is invalid or has expired. Please request a new one.'
 
@@ -57,6 +58,9 @@ class LoginView(PublicView):
                     'Please activate your account first. Open the link we emailed you, then sign in.',
                     code='inactive')
             raise AuthenticationFailed('Invalid email or password.')
+        if user.is_staff and enrolled(user):
+            # Half-way: the authenticator code comes next (two_factor_views.LoginCodeView).
+            return Response({'twoFactor': True, 'ticket': make_ticket(user)})
         update_last_login(None, user)
         return start_session(user, UserSerializer(user).data)
 
@@ -226,25 +230,26 @@ class ProfileUpdateView(APIView):
         if data['password']:
             emails.send_later(emails.password_changed, user)
         # A new password ends every session, so this device gets a fresh one.
-        return start_session(user, {**UserSerializer(user).data, 'pendingEmail': pending_email})
+        mfa = request.auth.get(CLAIM) if request.auth is not None else None  # an admin stays verified
+        return start_session(user, {**UserSerializer(user).data, 'pendingEmail': pending_email}, mfa=mfa)
 
 
 # --- Admin dashboard -------------------------------------------------------------
 
 class UserListView(generics.ListAPIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdmin]
     serializer_class = UserSerializer
     queryset = User.objects.order_by('id')
 
 
 class UserDetailView(generics.RetrieveAPIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdmin]
     serializer_class = UserSerializer
     queryset = User.objects.all()
 
 
 class UserUpdateView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdmin]
 
     def put(self, request, pk):
         user = get_object_or_404(User, pk=pk)
@@ -270,7 +275,7 @@ class UserUpdateView(APIView):
 
 
 class UserDeleteView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdmin]
 
     def delete(self, request, pk):
         user = get_object_or_404(User, pk=pk)

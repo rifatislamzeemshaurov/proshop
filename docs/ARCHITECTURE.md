@@ -137,6 +137,11 @@ sequenceDiagram
 
     S->>A: POST /api/users/login/ {email, password}
     A->>A: Argon2id verify, lockout + rate-limit checks
+    opt Admin account
+        A-->>S: {twoFactor, ticket} (signed, 5 min; no session yet)
+        S->>A: POST /api/users/login/code/ {ticket, TOTP or recovery code}
+        A->>A: Verify code once (no replay), own lockout counter
+    end
     A-->>S: access token (body, 15 min) + refresh cookie (HttpOnly, Secure, SameSite=Strict)
     Note over S: access token kept in memory only, never in localStorage
     S->>A: API calls with Authorization: Bearer access token
@@ -150,6 +155,11 @@ sequenceDiagram
 - A page reload restores the session through the refresh cookie, so no credential is ever readable by
   JavaScript.
 - Changing or resetting the password ends every existing session (all devices).
+- **Admin two-step sign-in.** Admin sessions carry a fingerprint of the admin's current authenticator; every
+  admin endpoint (and staff access to other people's orders) checks it, so a session that skipped the second
+  step, or used a since-reset authenticator, gets `403 two_factor_required`. An admin without an authenticator
+  is guided through setup (QR code, then a code plus their password) and receives ten single-use recovery
+  codes, stored only as keyed hashes. Django's admin login asks for the same code.
 - Activation, password-reset and email-change links are signed, time-limited and single-use. The token is
   placed after `#` in the URL so it never appears in server logs or `Referer` headers.
 - Rate limits are scoped per endpoint (sign-in, sign-up, reset, checkout, payment, uploads) and per mailbox
@@ -337,7 +347,7 @@ flowchart LR
   connection pool, so a plan-time precondition checks that `max copies × workers × pool size` stays under 80%
   of the instance's `max_connections`.
 - **Observability.** CloudWatch alarms (service at its maximum for 15 minutes, 5xx rate over 2%, p95 latency,
-  unhealthy targets, database CPU, credits, connections and storage) notify by email through SNS; one dashboard
+  unhealthy targets, database CPU, surplus CPU charges, connections and storage) notify by email through SNS; one dashboard
   shows requests, running copies, latency, errors, CPU, the database and WAF blocks.
 
 ## 9. Continuous integration

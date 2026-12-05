@@ -5,13 +5,14 @@ from rest_framework import generics
 from rest_framework.exceptions import ValidationError
 from rest_framework.pagination import BasePagination
 from rest_framework.parsers import MultiPartParser
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from base.images import MAX_BYTES, BadImage, optimize
 from base.models import Order, Product
 from base.serializers import ProductSerializer, ProductWriteSerializer, ReviewSerializer, ReviewWriteSerializer
+from base.two_factor import IsAdmin
 
 NEWEST = ('-createdAt', '-_id')
 REVIEWS_PER_PAGE = 4
@@ -95,7 +96,7 @@ class ProductDetailView(CatalogMixin, generics.RetrieveAPIView):
 
 
 class ProductCreateView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdmin]
 
     def post(self, request):
         serializer = ProductWriteSerializer(data=request.data)
@@ -105,7 +106,7 @@ class ProductCreateView(APIView):
 
 
 class ProductUpdateView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdmin]
 
     def put(self, request, pk):
         product = get_object_or_404(Product, pk=pk)
@@ -119,7 +120,7 @@ class ProductUpdateView(APIView):
 
 
 class ProductDeleteView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdmin]
 
     def delete(self, request, pk):
         get_object_or_404(Product, pk=pk).delete()
@@ -127,7 +128,7 @@ class ProductDeleteView(APIView):
 
 
 class ImageUploadView(APIView):
-    permission_classes = [IsAdminUser]
+    permission_classes = [IsAdmin]
     parser_classes = [MultiPartParser]
     throttle_scope = 'upload'
 

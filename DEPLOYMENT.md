@@ -65,10 +65,17 @@ and the Stripe webhook is registered by the deploy script.
 ```powershell
 .\scripts\deploy.ps1                    # environment "dev"
 .\scripts\deploy.ps1 -Environment prod
+.\scripts\deploy.ps1 -FrontendOnly      # only the website, about 2 minutes
 ```
 ```bash
 ./scripts/deploy.sh                     # or: ./scripts/deploy.sh prod
+./scripts/deploy.sh --frontend-only     # only the website, about 2 minutes
 ```
+
+**Changed only the website?** `-FrontendOnly` / `--frontend-only` builds and uploads the site, refreshes
+CloudFront's list of pages if you added one, and checks the live site. The servers, images and database
+are left exactly as they are, so it needs no Docker. Run the full deploy once before using it, and whenever
+the API, the advisor or the infrastructure changed.
 
 What happens:
 
@@ -84,7 +91,9 @@ What happens:
 
 The first deployment takes 15 to 25 minutes (the database and CloudFront are the slow parts); later ones
 about 5. On first start the API creates its tables, loads the starter catalog and creates the admin
-account. The advisor indexes the catalog into Qdrant by itself and keeps it in step with the store every
+account. The first time you open the admin dashboard it asks you to set up two-step sign-in: scan the QR code
+with an authenticator app (Google Authenticator, Microsoft Authenticator, 1Password...) and keep the ten
+recovery codes it shows. From then on every admin sign-in, including `/django-admin/`, asks for a code. The advisor indexes the catalog into Qdrant by itself and keeps it in step with the store every
 minute, so new products, prices and stock reach the chat without any extra step.
 
 **Resources** (`proshop-dev-*`): VPC with 2 public and 2 private subnets; load balancer; ECS cluster with
@@ -120,11 +129,12 @@ final database snapshot is kept in RDS. Your hosted zone and the Qdrant catalog 
 
 | Task | How |
 |---|---|
-| Release a change | run the deploy script again |
+| Release a change | run the deploy script again (website only: add `-FrontendOnly` / `--frontend-only`) |
 | Logs | `aws logs tail /ecs/proshop-dev-api --follow` (or `-advisor`) |
 | What it's doing | the CloudWatch dashboard (`terraform output dashboard_url`, also printed by the deploy) |
 | More capacity | it scales by itself; to allow more, raise `API_MAX_TASKS` / `ADVISOR_MAX_TASKS` in `.env`, deploy |
-| Another admin | promote a user in the admin dashboard (Users → edit → Admin access) |
+| Another admin | promote a user in the admin dashboard (Users → edit → Admin access); they set up two-step sign-in at their next visit |
+| Admin lost their phone | sign in with a recovery code, then make new codes (dashboard → Recovery codes). No codes left: another superuser deletes their entry under `/django-admin/` → Two-step sign-in, and they set it up again |
 | Rotate a key | change it in `.env`, deploy |
 
 ## 8. Scaling
@@ -152,7 +162,7 @@ Nobody needs to touch anything when traffic rises or falls.
   (`db.t4g.micro`: up to 6 API copies; `db.t4g.small`: up to 16).
 - **Alarms** email `ALARM_EMAIL` (or `ADMIN_EMAIL`) when a service has sat at its maximum for 15 minutes, more
   than 2% of requests fail, responses get slow, a copy is unhealthy, or the database runs short of CPU,
-  CPU credits, connections or storage. Click the confirmation link AWS sends first.
+  connections or storage, or keeps using more CPU than its size includes (which AWS charges extra for). Click the confirmation link AWS sends first.
 
 To see it work, put load on a **test** environment (never prod, and never with a live OpenAI key), for example
 with [k6](https://k6.io/), and watch "Copies running" on the dashboard.

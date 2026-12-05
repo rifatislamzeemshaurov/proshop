@@ -1,11 +1,12 @@
 "use client";
 import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertTriangle, Check, DollarSign, Loader2, Package, Pencil, Plus, RefreshCw, Search, ShoppingCart, Trash2, Truck, Users, X } from "lucide-react";
+import { AlertTriangle, Check, DollarSign, KeyRound, Loader2, Package, Pencil, Plus, RefreshCw, Search, ShoppingCart, Trash2, Truck, Users, X } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useCatalog } from "@/lib/catalog";
 import { ApiProduct, asJson, errorText, imageFor } from "@/lib/api";
 import { thumb } from "@/lib/image-loader";
+import TwoFactorSetup, { RecoveryCodes } from "@/components/TwoFactorSetup";
 
 type AdminUser = { _id: number; name: string; email: string; isAdmin: boolean };
 type Order = {
@@ -163,6 +164,40 @@ function OrderDetails({ o }: { o: Order }) {
   );
 }
 
+/** A fresh set of recovery codes; the old ones stop working. Asks for the password first. */
+function NewRecoveryCodes({ call, onClose }: { call: Call; onClose: () => void }) {
+  const [password, setPassword] = useState("");
+  const [codes, setCodes] = useState<string[] | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    try {
+      setCodes(((await call("/api/users/two-factor/recovery-codes/", "POST", { password })) as { recoveryCodes: string[] }).recoveryCodes);
+    } catch (err) { setError(errorText(err)); }
+    setPassword("");
+    setBusy(false);
+  };
+  if (codes)
+    return (
+      <div className="space-y-5 text-sm text-white/70">
+        <p>Your old recovery codes no longer work. Keep these somewhere safe: each lets you in once.</p>
+        <RecoveryCodes codes={codes} />
+        <div className="flex justify-end"><button onClick={onClose} className={primary}>Done</button></div>
+      </div>
+    );
+  return (
+    <form onSubmit={submit} className="space-y-4 text-sm text-white/70">
+      <p>Used some recovery codes, or lost them? Make a new set of ten. The old ones stop working.</p>
+      <input required type="password" className={input} placeholder="Your password" aria-label="Your password" autoComplete="current-password" maxLength={128} value={password} onChange={(e) => setPassword(e.target.value)} />
+      <Problem text={error} />
+      <div className="flex justify-end gap-2"><button type="button" onClick={onClose} className={secondary}>Cancel</button><button disabled={busy} className={primary}>{busy && <Loader2 className="h-4 w-4 animate-spin" />} Make new codes</button></div>
+    </form>
+  );
+}
+
 function Table({ heads, empty, children }: { heads: string[]; empty: boolean; children: ReactNode }) {
   if (empty) return <p className="py-16 text-center text-sm text-white/50">Nothing to show.</p>;
   return (
@@ -185,6 +220,7 @@ export default function AdminPage() {
   const [editUser, setEditUser] = useState<AdminUser | null>(null);
   const [viewing, setViewing] = useState<Order | null>(null);
   const [confirm, setConfirm] = useState<Confirm | null>(null);
+  const [newCodes, setNewCodes] = useState(false);
 
   const call: Call = useCallback(async (path, method = "GET", body) => {
     const isForm = body instanceof FormData;
@@ -197,6 +233,7 @@ export default function AdminPage() {
   }, [authFetch]);
 
   const isAdmin = !!user?.isAdmin;
+  const verified = !!user?.verified;
   const load = useCallback(async () => {
     try {
       const [products, orders, users] = await Promise.all([call("/api/products/all/"), call("/api/orders/"), call("/api/users/")]);
@@ -210,11 +247,12 @@ export default function AdminPage() {
     if (!user) router.replace("/login?next=/admin");
     else if (!isAdmin) router.replace("/account");
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    else void load();
-  }, [ready, user, isAdmin, router, load]);
+    else if (verified) void load();
+  }, [ready, user, isAdmin, verified, router, load]);
 
   const changed = async () => { await Promise.all([load(), refresh()]); };
 
+  if (ready && isAdmin && !verified) return <TwoFactorSetup />;
   if (!ready || !isAdmin || (!data && !error))
     return <div className="flex min-h-screen items-center justify-center"><Loader2 className="h-6 w-6 animate-spin text-white/50" /></div>;
 
@@ -243,7 +281,10 @@ export default function AdminPage() {
     <section className="mx-auto min-h-screen max-w-6xl px-4 pb-32 pt-32">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div><h1 className="font-display text-3xl font-bold">Admin</h1><p className="mt-1 text-sm text-white/50">Signed in as {user.email}</p></div>
-        <button onClick={changed} className={secondary}><RefreshCw className="h-4 w-4" /> Refresh</button>
+        <div className="flex gap-2">
+          <button onClick={() => setNewCodes(true)} className={secondary}><KeyRound className="h-4 w-4" /> Recovery codes</button>
+          <button onClick={changed} className={secondary}><RefreshCw className="h-4 w-4" /> Refresh</button>
+        </div>
       </div>
       <nav className="mb-6 mt-8 flex gap-1 overflow-x-auto border-b border-white/10" aria-label="Admin sections">
         {TABS.map((t) => (
@@ -320,6 +361,7 @@ export default function AdminPage() {
       {editUser && <Modal title="Edit user" onClose={() => setEditUser(null)}><UserForm user={editUser} self={editUser._id === user._id} call={call} onClose={() => setEditUser(null)} onSaved={() => { setEditUser(null); void load(); }} /></Modal>}
       {viewing && <Modal title={`Order #${viewing._id}`} onClose={() => setViewing(null)}><OrderDetails o={viewing} /></Modal>}
       {confirm && <ConfirmBox c={confirm} onClose={() => setConfirm(null)} />}
+      {newCodes && <Modal title="Recovery codes" onClose={() => setNewCodes(false)}><NewRecoveryCodes call={call} onClose={() => setNewCodes(false)} /></Modal>}
     </section>
   );
 }

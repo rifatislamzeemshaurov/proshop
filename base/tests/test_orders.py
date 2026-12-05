@@ -72,7 +72,7 @@ class Reading(OrderTest):
         mine, staff = self.as_user(me), self.as_user(admin)
         with self.assertNumQueries(3):  # who is asking, the orders, their items
             mine.get('/api/orders/myorders/')
-        with self.assertNumQueries(3):
+        with self.assertNumQueries(4):  # plus the admin's two-step sign-in check
             staff.get('/api/orders/')
 
     def test_deliver(self):

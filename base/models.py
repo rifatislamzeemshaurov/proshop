@@ -139,6 +139,23 @@ class PendingActivation(models.Model):
         return self.user.email
 
 
+class TwoFactor(models.Model):
+    """An admin's authenticator app (base/two_factor.py)."""
+    user = models.OneToOneField(User, on_delete=models.CASCADE, primary_key=True, related_name='two_factor')
+    secret = models.CharField(max_length=64)
+    confirmed = models.BooleanField(default=False)  # becomes true once a code from the app has been typed
+    lastStep = models.BigIntegerField(default=0)    # the last code used, so none works twice
+    recoveryCodes = models.JSONField(default=list, blank=True)  # hashes of the unused ones
+    createdAt = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = 'two-step sign-in'
+        verbose_name_plural = 'two-step sign-in'
+
+    def __str__(self):
+        return self.user.email
+
+
 class RevokedToken(models.Model):
     """Refresh tokens that were signed out before they expired."""
     jti = models.CharField(max_length=64, primary_key=True)

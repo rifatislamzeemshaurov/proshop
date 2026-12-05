@@ -1,10 +1,11 @@
 from django.urls import path
 
-from base.views import saved_views
+from base.views import saved_views, two_factor_views
 from base.views import user_views as views
 
 urlpatterns = [
     path('login/', views.LoginView.as_view(), name='token_obtain_pair'),
+    path('login/code/', two_factor_views.LoginCodeView.as_view(), name='login-code'),
     path('logout/', views.LogoutView.as_view(), name='logout'),
     path('token/refresh/', views.RefreshView.as_view(), name='token_refresh'),
 
@@ -18,6 +19,10 @@ urlpatterns = [
 
     path('profile/', views.ProfileView.as_view(), name='users-profile'),
     path('profile/update/', views.ProfileUpdateView.as_view(), name='user-profile-update'),
+
+    path('two-factor/setup/', two_factor_views.SetupView.as_view(), name='two-factor-setup'),
+    path('two-factor/enable/', two_factor_views.EnableView.as_view(), name='two-factor-enable'),
+    path('two-factor/recovery-codes/', two_factor_views.RecoveryCodesView.as_view(), name='two-factor-recovery'),
 
     path('saved/', saved_views.SavedListView.as_view(), name='saved'),
     path('saved/<int:pk>/', saved_views.SavedItemView.as_view(), name='saved-item'),

@@ -9,9 +9,11 @@ import { errorText } from "@/lib/api";
 import { safeNext, useAuth } from "@/lib/auth";
 
 export default function LoginPage() {
-  const { user, ready, login, register } = useAuth();
+  const { user, ready, login, confirmCode, register } = useAuth();
   const router = useRouter();
-  const [mode, setMode] = useState<"login" | "register" | "sent">("login");
+  const [mode, setMode] = useState<"login" | "register" | "sent" | "code">("login");
+  const [ticket, setTicket] = useState("");
+  const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -31,21 +33,47 @@ export default function LoginPage() {
     if (mode === "register" && password !== confirm) return setError("Passwords do not match.");
     setBusy(true);
     try {
-      if (mode === "login") await login(email, password);
-      else {
+      if (mode === "code") await confirmCode(ticket, code);
+      else if (mode === "login") {
+        const halfway = await login(email, password);
+        if (halfway) {
+          setTicket(halfway.ticket);
+          setPassword("");
+          setMode("code");
+        }
+      } else {
         await register(name, email, password);
         setPassword("");
         setConfirm("");
         setMode("sent");
       }
     } catch (err) {
+      const reason = (err as { code?: string }).code;
       setError(errorText(err));
-      setInactive((err as { code?: string }).code === "inactive");
+      setInactive(reason === "inactive");
+      if (reason === "ticket_expired") { setMode("login"); setCode(""); }
+      if (mode === "code") setCode("");
     }
     setBusy(false);
   };
 
-  const swap = (to: "login" | "register") => { setMode(to); setError(""); setInactive(false); };
+  const swap = (to: "login" | "register") => { setMode(to); setError(""); setInactive(false); setCode(""); };
+
+  if (mode === "code")
+    return (
+      <AuthCard
+        title="Two-step sign-in"
+        text="Enter the 6-digit code from your authenticator app. Lost your phone? Use one of your recovery codes instead."
+        footer={<button onClick={() => swap("login")} className={linkClass}>Back to sign in</button>}
+      >
+        <form onSubmit={submit} className="mt-8 space-y-4">
+          <Field placeholder="Authenticator code" autoComplete="one-time-code" autoFocus maxLength={20} autoCapitalize="none" spellCheck={false}
+            value={code} onChange={(e) => setCode(e.target.value)} />
+          <Note>{error}</Note>
+          <Submit busy={busy}>Verify</Submit>
+        </form>
+      </AuthCard>
+    );
 
   if (mode === "sent")
     return (

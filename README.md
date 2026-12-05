@@ -58,7 +58,7 @@ with one command and comes down with another.
 | ❤️ **Save for later** | Saved items live on the customer's account and sync across devices; one click moves them back to the bag. |
 | 👤 **Accounts** | Sign-up with emailed activation, sign-in, password reset by email, and profile changes (a new email address is confirmed before it takes effect). |
 | 📊 **Admin dashboard** | Revenue, orders to deliver, low stock, product management with photo upload, and user management. Django's admin remains at `/django-admin/`. |
-| 🔐 **Security first** | Argon2id passwords, 15-minute in-memory access tokens with an HttpOnly refresh cookie, per-page Content-Security-Policy, account lockout, scoped rate limits and signed single-use email links. |
+| 🔐 **Security first** | Two-step sign-in (authenticator app) for admins, Argon2id passwords, 15-minute in-memory access tokens with an HttpOnly refresh cookie, per-page Content-Security-Policy, account lockout, scoped rate limits and signed single-use email links. |
 | ⚡ **Fast by design** | Every page is pre-rendered and served from CloudFront; responsive WebP images; CSS-only animations that run off the main thread, with a lighter mode for devices without a GPU. |
 | ☁️ **Production AWS stack** | CloudFront, S3, ALB, ECS Fargate, RDS PostgreSQL in private subnets, SES email, secrets in SSM, all in Terraform and tested offline. |
 | 📈 **Scales with traffic** | Both services add and remove copies automatically (CPU and requests per copy), extra copies on Fargate Spot, per-visitor limits at the edge with AWS WAF, a database connection budget checked at plan time, CloudWatch alarms and a dashboard. |
@@ -133,6 +133,10 @@ decisions behind them are in **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)**.
 ## Security
 
 - **Passwords:** Argon2id at OWASP parameters; Django's validators (length, common, numeric, similarity).
+- **Admin two-step sign-in:** every admin signs in with a TOTP code (RFC 6238, any authenticator app) or a
+  single-use recovery code, on the dashboard and `/django-admin/`. Codes can't be replayed, wrong codes lock
+  the account for 15 minutes, and admin access is checked against the current authenticator on every request,
+  so resetting it ends that admin's sessions at once.
 - **Sessions:** 15-minute access token held only in memory; refresh token in an `HttpOnly`, `Secure`,
   `SameSite=Strict` cookie. Sign-out revokes it server-side; a password change signs out every device.
 - **Abuse limits:** per-account lockout after repeated failed sign-ins, scoped rate limits on every sensitive
@@ -225,7 +229,8 @@ tests against a real PostgreSQL 17 service.
 
 The deploy script verifies the AWS account, builds the static site and both container images, pushes them to
 ECR, registers the Stripe webhook, runs `terraform apply`, uploads the site, waits for both services to become
-healthy (ECS rolls back a release that never does) and smoke-tests the live domain. See
+healthy (ECS rolls back a release that never does) and smoke-tests the live domain. A website-only change
+deploys in about 2 minutes with `--frontend-only`. See
 **[DEPLOYMENT.md](DEPLOYMENT.md)** for setup, email (SES), [scaling](DEPLOYMENT.md#8-scaling), operations and costs.
 
 ## Project structure

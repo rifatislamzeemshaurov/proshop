@@ -42,6 +42,11 @@ def clear_failures(email):
     cache.delete(_failures_key(email))
 
 
+def count_failure(email):
+    key = _failures_key(email)
+    cache.set(key, cache.get(key, 0) + 1, settings.LOGIN_LOCKOUT_SECONDS)
+
+
 def find_user(email):
     return User.objects.filter(username__iexact=email.strip()).order_by('pk').first()
 
@@ -68,8 +73,7 @@ class EmailBackend(ModelBackend):
             if request is not None:
                 request.inactive_user = user
             return None
-        key = _failures_key(username)
-        cache.set(key, cache.get(key, 0) + 1, settings.LOGIN_LOCKOUT_SECONDS)
+        count_failure(username)
         return None
 
     aauthenticate = sync_to_async(authenticate, thread_sensitive=True)
@@ -86,9 +90,15 @@ def is_cross_site(request):
     return request.headers.get('Sec-Fetch-Site', 'same-origin') != 'same-origin'
 
 
-def start_session(user, data, status=200):
-    """Sign the user in: access token in the body, refresh token in a cookie."""
+def start_session(user, data, status=200, mfa=None):
+    """Sign the user in: access token in the body, refresh token in a cookie.
+
+    mfa: proof that an admin also passed two-step sign-in (base/two_factor.py). It is
+    copied into every access token this session hands out.
+    """
     refresh = RefreshToken.for_user(user)
+    if mfa:
+        refresh['mfa'] = mfa
     response = Response({**data, 'token': str(refresh.access_token)}, status=status)
     response.set_cookie(
         settings.REFRESH_COOKIE['name'], str(refresh),
