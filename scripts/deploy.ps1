@@ -2,9 +2,11 @@
 #
 #   .\scripts\deploy.ps1                       (the "dev" environment)
 #   .\scripts\deploy.ps1 -Environment prod
+#   .\scripts\deploy.ps1 -FrontendOnly         (only the website: about 2 minutes, servers untouched)
 param(
     [ValidateSet("dev", "test", "prod")]
-    [string]$Environment = "dev"
+    [string]$Environment = "dev",
+    [switch]$FrontendOnly
 )
 $ErrorActionPreference = "Stop"
 . "$PSScriptRoot\load-env.ps1"
@@ -19,9 +21,11 @@ Write-Step "Checking tools, settings and the AWS account"
 Confirm-Tool "aws" "Get it from https://aws.amazon.com/cli/"
 Confirm-Tool "terraform" "Install it with:  winget install Hashicorp.Terraform   (then open a new terminal)"
 Confirm-Tool "node" "Get it from https://nodejs.org/"
-Confirm-Tool "docker" "Get Docker Desktop from https://www.docker.com/"
-Invoke-Quiet { docker info } | Out-Null
-if ($LASTEXITCODE -ne 0) { Stop-Deploy "Docker isn't running. Start Docker Desktop, wait until it is ready, then run this again." }
+if (-not $FrontendOnly) {
+    Confirm-Tool "docker" "Get Docker Desktop from https://www.docker.com/"
+    Invoke-Quiet { docker info } | Out-Null
+    if ($LASTEXITCODE -ne 0) { Stop-Deploy "Docker isn't running. Start Docker Desktop, wait until it is ready, then run this again." }
+}
 
 if (-not (Read-EnvValue "ADMIN_EMAIL")) {
     $email = Read-Host "Email address for your admin account on the live site"
@@ -62,45 +66,56 @@ Assert-Success "npm run build"
 Pop-Location
 if (-not (Test-Path "frontend-next\out\index.html")) { Stop-Deploy "The website build produced no pages." }
 
-# --- 3. The container images ------------------------------------------------------------
-Write-Step "Preparing the image repositories"
-if (-not (Select-Workspace $Environment)) {
-    terraform -chdir=terraform workspace new $Environment
-    Assert-Success "terraform workspace new"
-}
-$env:TF_VAR_environment = $Environment
-terraform -chdir=terraform apply -input=false -auto-approve "-target=aws_ecr_repository.app"
-Assert-Success "terraform apply (image repositories)"
-$apiRepo = terraform -chdir=terraform output -raw api_repository
-$advisorRepo = terraform -chdir=terraform output -raw advisor_repository
-Assert-Success "terraform output"
+if ($FrontendOnly) {
+    # The servers, database and images stay as they are. Only CloudFront's list of pages is
+    # refreshed, in case a page was added; Terraform leaves it alone if nothing changed.
+    Write-Step "Updating the list of pages at CloudFront"
+    if (-not (Select-Workspace $Environment)) { Stop-Deploy "Nothing is deployed to $Environment yet. Run the full deploy once first." }
+    $env:TF_VAR_environment = $Environment
+    terraform -chdir=terraform apply -input=false -auto-approve "-target=aws_cloudfront_function.viewer_request"
+    Assert-Success "terraform apply (CloudFront function)"
+    if (-not $siteUrl) { $siteUrl = terraform -chdir=terraform output -raw site_url }
+} else {
+    # --- 3. The container images ------------------------------------------------------------
+    Write-Step "Preparing the image repositories"
+    if (-not (Select-Workspace $Environment)) {
+        terraform -chdir=terraform workspace new $Environment
+        Assert-Success "terraform workspace new"
+    }
+    $env:TF_VAR_environment = $Environment
+    terraform -chdir=terraform apply -input=false -auto-approve "-target=aws_ecr_repository.app"
+    Assert-Success "terraform apply (image repositories)"
+    $apiRepo = terraform -chdir=terraform output -raw api_repository
+    $advisorRepo = terraform -chdir=terraform output -raw advisor_repository
+    Assert-Success "terraform output"
 
-Write-Step "Building and uploading the images"
-$tag = Get-Date -Format "yyyyMMddHHmmss"
-# Through cmd, because PowerShell's own pipe damages the password.
-cmd /c "aws ecr get-login-password --region $Region | docker login --username AWS --password-stdin $(($apiRepo -split '/')[0])"
-Assert-Success "docker login"
-docker build --pull --platform linux/amd64 --provenance=false -t "${apiRepo}:$tag" .
-Assert-Success "docker build (API)"
-docker build --pull --platform linux/amd64 --provenance=false -t "${advisorRepo}:$tag" advisor
-Assert-Success "docker build (advisor)"
-docker push "${apiRepo}:$tag"
-Assert-Success "docker push (API)"
-docker push "${advisorRepo}:$tag"
-Assert-Success "docker push (advisor)"
+    Write-Step "Building and uploading the images"
+    $tag = Get-Date -Format "yyyyMMddHHmmss"
+    # Through cmd, because PowerShell's own pipe damages the password.
+    cmd /c "aws ecr get-login-password --region $Region | docker login --username AWS --password-stdin $(($apiRepo -split '/')[0])"
+    Assert-Success "docker login"
+    docker build --pull --platform linux/amd64 --provenance=false -t "${apiRepo}:$tag" .
+    Assert-Success "docker build (API)"
+    docker build --pull --platform linux/amd64 --provenance=false -t "${advisorRepo}:$tag" advisor
+    Assert-Success "docker build (advisor)"
+    docker push "${apiRepo}:$tag"
+    Assert-Success "docker push (API)"
+    docker push "${advisorRepo}:$tag"
+    Assert-Success "docker push (advisor)"
 
-# --- 4. The infrastructure -----------------------------------------------------------------
-Write-Step "Creating or updating the infrastructure (the first time takes 10 to 15 minutes)"
-$env:TF_VAR_image_tag = $tag
-if ($siteUrl) { $env:TF_VAR_stripe_webhook_secret = Get-StripeWebhookSecret $siteUrl $Environment }
-terraform -chdir=terraform apply -input=false -auto-approve
-Assert-Success "terraform apply"
-if (-not $siteUrl) {
-    # Without a domain the address is only known now.
-    $siteUrl = terraform -chdir=terraform output -raw site_url
-    $env:TF_VAR_stripe_webhook_secret = Get-StripeWebhookSecret $siteUrl $Environment
+    # --- 4. The infrastructure -----------------------------------------------------------------
+    Write-Step "Creating or updating the infrastructure (the first time takes 10 to 15 minutes)"
+    $env:TF_VAR_image_tag = $tag
+    if ($siteUrl) { $env:TF_VAR_stripe_webhook_secret = Get-StripeWebhookSecret $siteUrl $Environment }
     terraform -chdir=terraform apply -input=false -auto-approve
-    Assert-Success "terraform apply (webhook)"
+    Assert-Success "terraform apply"
+    if (-not $siteUrl) {
+        # Without a domain the address is only known now.
+        $siteUrl = terraform -chdir=terraform output -raw site_url
+        $env:TF_VAR_stripe_webhook_secret = Get-StripeWebhookSecret $siteUrl $Environment
+        terraform -chdir=terraform apply -input=false -auto-approve
+        Assert-Success "terraform apply (webhook)"
+    }
 }
 $cloudfrontUrl = terraform -chdir=terraform output -raw cloudfront_url
 $distribution = terraform -chdir=terraform output -raw cloudfront_id
@@ -137,14 +152,16 @@ aws cloudfront create-invalidation --distribution-id $distribution --paths "/*" 
 Assert-Success "CloudFront refresh"
 
 # --- 6. Is it up? ---------------------------------------------------------------------------------
-Write-Step "Waiting for the new version to be healthy"
-aws ecs wait services-stable --cluster $cluster --services api advisor
-if ($LASTEXITCODE -ne 0) {
-    foreach ($service in "api", "advisor") {
-        Write-Host "--- last log lines of $service" -ForegroundColor Yellow
-        Invoke-Quiet { aws logs tail "/ecs/$cluster-$service" --since 15m --format short } | Select-Object -Last 25
+if (-not $FrontendOnly) {
+    Write-Step "Waiting for the new version to be healthy"
+    aws ecs wait services-stable --cluster $cluster --services api advisor
+    if ($LASTEXITCODE -ne 0) {
+        foreach ($service in "api", "advisor") {
+            Write-Host "--- last log lines of $service" -ForegroundColor Yellow
+            Invoke-Quiet { aws logs tail "/ecs/$cluster-$service" --since 15m --format short } | Select-Object -Last 25
+        }
+        Stop-Deploy "The services did not become healthy. The log lines above say why; a failed update is rolled back automatically."
     }
-    Stop-Deploy "The services did not become healthy. The log lines above say why; a failed update is rolled back automatically."
 }
 
 Write-Step "Checking the live site"
@@ -171,7 +188,7 @@ Test-Url "Django admin" "$siteUrl/django-admin/login/" "200*"
 if ($UseDomain) { Test-Url "CloudFront link leads to your domain" "$cloudfrontUrl/product/1" "301 $siteUrl/product/1" }
 
 # --- 7. Email -----------------------------------------------------------------------------------------
-$production = Invoke-Quiet { aws sesv2 get-account --query ProductionAccessEnabled --output text }
+$production = if ($FrontendOnly) { "True" } else { Invoke-Quiet { aws sesv2 get-account --query ProductionAccessEnabled --output text } }
 if ($production -ne "True") {
     # In its sandbox, SES only delivers to confirmed addresses; this lets you test with yours.
     Invoke-Quiet { aws sesv2 create-email-identity --email-identity (Read-EnvValue "ADMIN_EMAIL") } | Out-Null

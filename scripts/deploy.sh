@@ -1,11 +1,16 @@
 #!/bin/bash
 # Builds everything and puts it on AWS. Run it again at any time to release a new version.
 #
-#   ./scripts/deploy.sh            (the "dev" environment)
+#   ./scripts/deploy.sh                   (the "dev" environment)
 #   ./scripts/deploy.sh prod
+#   ./scripts/deploy.sh --frontend-only   (only the website: about 2 minutes, servers untouched)
 set -euo pipefail
 
-ENVIRONMENT=${1:-dev}
+ENVIRONMENT=dev
+FRONTEND_ONLY=false
+for arg in "$@"; do
+  case "$arg" in --frontend-only) FRONTEND_ONLY=true ;; *) ENVIRONMENT=$arg ;; esac
+done
 source "$(dirname "$0")/load-env.sh"
 cd "$ROOT"
 case "$ENVIRONMENT" in dev | test | prod) ;; *) stop "Environment must be one of: dev, test, prod." ;; esac
@@ -16,8 +21,10 @@ step "Checking tools, settings and the AWS account"
 need aws "Get it from https://aws.amazon.com/cli/"
 need terraform "Get it from https://developer.hashicorp.com/terraform/install"
 need node "Get it from https://nodejs.org/"
-need docker "Get it from https://www.docker.com/"
-docker info >/dev/null 2>&1 || stop "Docker isn't running. Start it, wait until it is ready, then run this again."
+if [ "$FRONTEND_ONLY" = false ]; then
+  need docker "Get it from https://www.docker.com/"
+  docker info >/dev/null 2>&1 || stop "Docker isn't running. Start it, wait until it is ready, then run this again."
+fi
 
 if [ -z "$(read_env ADMIN_EMAIL)" ]; then
   read -r -p "Email address for your admin account on the live site: " email
@@ -52,36 +59,46 @@ step "Building the website"
 (cd frontend-next && npm install --no-audit --no-fund --loglevel=error && npm run build)
 [ -f frontend-next/out/index.html ] || stop "The website build produced no pages."
 
-# --- 3. The container images ------------------------------------------------------------
-step "Preparing the image repositories"
-select_workspace "$ENVIRONMENT" || tf workspace new "$ENVIRONMENT"
-export TF_VAR_environment="$ENVIRONMENT"
-tf apply -input=false -auto-approve -target=aws_ecr_repository.app
-API_REPO=$(tf_output api_repository)
-ADVISOR_REPO=$(tf_output advisor_repository)
+if [ "$FRONTEND_ONLY" = true ]; then
+  # The servers, database and images stay as they are. Only CloudFront's list of pages is
+  # refreshed, in case a page was added; Terraform leaves it alone if nothing changed.
+  step "Updating the list of pages at CloudFront"
+  select_workspace "$ENVIRONMENT" || stop "Nothing is deployed to $ENVIRONMENT yet. Run the full deploy once first."
+  export TF_VAR_environment="$ENVIRONMENT"
+  tf apply -input=false -auto-approve -target=aws_cloudfront_function.viewer_request
+  [ -n "$SITE_URL" ] || SITE_URL=$(tf_output site_url)
+else
+  # --- 3. The container images ------------------------------------------------------------
+  step "Preparing the image repositories"
+  select_workspace "$ENVIRONMENT" || tf workspace new "$ENVIRONMENT"
+  export TF_VAR_environment="$ENVIRONMENT"
+  tf apply -input=false -auto-approve -target=aws_ecr_repository.app
+  API_REPO=$(tf_output api_repository)
+  ADVISOR_REPO=$(tf_output advisor_repository)
 
-step "Building and uploading the images"
-TAG=$(date +%Y%m%d%H%M%S)
-aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${API_REPO%%/*}"
-docker build --pull --platform linux/amd64 --provenance=false -t "$API_REPO:$TAG" .
-docker build --pull --platform linux/amd64 --provenance=false -t "$ADVISOR_REPO:$TAG" advisor
-docker push "$API_REPO:$TAG"
-docker push "$ADVISOR_REPO:$TAG"
+  step "Building and uploading the images"
+  TAG=$(date +%Y%m%d%H%M%S)
+  aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "${API_REPO%%/*}"
+  docker build --pull --platform linux/amd64 --provenance=false -t "$API_REPO:$TAG" .
+  docker build --pull --platform linux/amd64 --provenance=false -t "$ADVISOR_REPO:$TAG" advisor
+  docker push "$API_REPO:$TAG"
+  docker push "$ADVISOR_REPO:$TAG"
 
-# --- 4. The infrastructure -----------------------------------------------------------------
-step "Creating or updating the infrastructure (the first time takes 10 to 15 minutes)"
-export TF_VAR_image_tag="$TAG"
-if [ -n "$SITE_URL" ]; then
-  TF_VAR_stripe_webhook_secret=$(stripe_webhook_secret "$SITE_URL" "$ENVIRONMENT")
-  export TF_VAR_stripe_webhook_secret
-fi
-tf apply -input=false -auto-approve
-if [ -z "$SITE_URL" ]; then
-  # Without a domain the address is only known now.
-  SITE_URL=$(tf_output site_url)
-  TF_VAR_stripe_webhook_secret=$(stripe_webhook_secret "$SITE_URL" "$ENVIRONMENT")
-  export TF_VAR_stripe_webhook_secret
+  # --- 4. The infrastructure -----------------------------------------------------------------
+  step "Creating or updating the infrastructure (the first time takes 10 to 15 minutes)"
+  export TF_VAR_image_tag="$TAG"
+  if [ -n "$SITE_URL" ]; then
+    TF_VAR_stripe_webhook_secret=$(stripe_webhook_secret "$SITE_URL" "$ENVIRONMENT")
+    export TF_VAR_stripe_webhook_secret
+  fi
   tf apply -input=false -auto-approve
+  if [ -z "$SITE_URL" ]; then
+    # Without a domain the address is only known now.
+    SITE_URL=$(tf_output site_url)
+    TF_VAR_stripe_webhook_secret=$(stripe_webhook_secret "$SITE_URL" "$ENVIRONMENT")
+    export TF_VAR_stripe_webhook_secret
+    tf apply -input=false -auto-approve
+  fi
 fi
 CLOUDFRONT_URL=$(tf_output cloudfront_url)
 DISTRIBUTION=$(tf_output cloudfront_id)
@@ -110,13 +127,15 @@ aws s3 sync media "s3://$MEDIA_BUCKET/images/" --size-only --only-show-errors --
 aws cloudfront create-invalidation --distribution-id "$DISTRIBUTION" --paths "/*" --output text >/dev/null
 
 # --- 6. Is it up? ---------------------------------------------------------------------------------
-step "Waiting for the new version to be healthy"
-if ! aws ecs wait services-stable --cluster "$CLUSTER" --services api advisor; then
-  for service in api advisor; do
-    warn "--- last log lines of $service"
-    aws logs tail "/ecs/$CLUSTER-$service" --since 15m --format short 2>/dev/null | tail -n 25 || true
-  done
-  stop "The services did not become healthy. The log lines above say why; a failed update is rolled back automatically."
+if [ "$FRONTEND_ONLY" = false ]; then
+  step "Waiting for the new version to be healthy"
+  if ! aws ecs wait services-stable --cluster "$CLUSTER" --services api advisor; then
+    for service in api advisor; do
+      warn "--- last log lines of $service"
+      aws logs tail "/ecs/$CLUSTER-$service" --since 15m --format short 2>/dev/null | tail -n 25 || true
+    done
+    stop "The services did not become healthy. The log lines above say why; a failed update is rolled back automatically."
+  fi
 fi
 
 step "Checking the live site"
@@ -143,7 +162,7 @@ check "Django admin" "$SITE_URL/django-admin/login/" 200
 [ "$USE_DOMAIN" = true ] && check "CloudFront link leads to your domain" "$CLOUDFRONT_URL/product/1" "301 $SITE_URL/product/1"
 
 # --- 7. Email -----------------------------------------------------------------------------------------
-if [ "$(aws sesv2 get-account --query ProductionAccessEnabled --output text 2>/dev/null | tr -d '\r')" != "True" ]; then
+if [ "$FRONTEND_ONLY" = false ] && [ "$(aws sesv2 get-account --query ProductionAccessEnabled --output text 2>/dev/null | tr -d '\r')" != "True" ]; then
   # In its sandbox, SES only delivers to confirmed addresses; this lets you test with yours.
   aws sesv2 create-email-identity --email-identity "$(read_env ADMIN_EMAIL)" >/dev/null 2>&1 || true
   echo
