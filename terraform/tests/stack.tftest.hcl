@@ -191,6 +191,16 @@ run "with_domain" {
     error_message = "Secrets must be encrypted"
   }
 
+  assert {
+    condition = alltrue([for d in [
+      aws_security_group.alb.description, aws_security_group.api.description, aws_security_group.advisor.description,
+      aws_security_group.db.description, aws_vpc_security_group_ingress_rule.alb_from_cloudfront.description,
+      aws_vpc_security_group_egress_rule.api_https.description, aws_vpc_security_group_egress_rule.advisor_https.description,
+      aws_vpc_security_group_egress_rule.advisor_qdrant.description,
+    ] : can(regex("^[a-zA-Z0-9. _:/()#,@+=&;{}!$*\\[\\]-]*$", d))])
+    error_message = "AWS only accepts these characters in security group descriptions: a-z A-Z 0-9 . _-:/()#,@[]+=&;{}!$* and space"
+  }
+
   # --- Scaling ---
   assert {
     condition = (aws_appautoscaling_target.svc["api"].min_capacity == 1 && aws_appautoscaling_target.svc["api"].max_capacity == 6

@@ -154,7 +154,7 @@ resource "aws_vpc_security_group_ingress_rule" "advisor_from_alb" {
 
 resource "aws_vpc_security_group_egress_rule" "advisor_https" {
   security_group_id = aws_security_group.advisor.id
-  description       = "OpenAI, the store's public API, secrets, logs"
+  description       = "OpenAI, the store public API, secrets, logs"
   from_port         = 443
   to_port           = 443
   ip_protocol       = "tcp"

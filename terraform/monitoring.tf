@@ -133,10 +133,11 @@ locals {
       description = "Less than 2 GB of database storage free"
       metric      = "FreeStorageSpace", statistic = "Minimum", threshold = 2 * 1024 * 1024 * 1024, operator = "LessThanThreshold"
     }
-    # Burstable (t) sizes run at full speed only while they have CPU credits left.
+    # RDS runs burstable (t) sizes in "unlimited" mode: they never slow down, but CPU used
+    # beyond what the size includes is charged extra. A size that keeps doing that is too small.
     credits = {
-      description = "Database CPU credits nearly used up: it is about to slow down"
-      metric      = "CPUCreditBalance", statistic = "Minimum", threshold = 20, operator = "LessThanThreshold"
+      description = "Database is using more CPU than ${var.db_instance_class} includes, which AWS charges extra for: time for a larger db_instance_class"
+      metric      = "CPUSurplusCreditsCharged", statistic = "Maximum", threshold = 0, operator = "GreaterThanThreshold"
     }
   } : k => v if k != "credits" || startswith(var.db_instance_class, "db.t") }
 }
