@@ -46,7 +46,7 @@ export async function asJson<T>(res: Response): Promise<T> {
 
 const getJson = async <T,>(path: string, signal?: AbortSignal) => asJson<T>(await fetch(path, { signal }));
 
-/** Django's paginated endpoint: GET /api/products/?keyword=&category=&page= (5 per page). */
+/** Django's paginated endpoint: GET /api/products/?keyword=&category=&page= (8 per page). */
 export function fetchProducts(keyword: string, page: number, signal?: AbortSignal, category = "All") {
   const qs = new URLSearchParams({ keyword, page: String(page) });
   if (category !== "All") qs.set("category", category);

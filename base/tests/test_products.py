@@ -29,13 +29,13 @@ class Catalog(ApiTest):
         self.assertEqual(set(product), self.LIST_FIELDS)
         self.assertEqual((product['image'], product['price'], product['rating']), ('/images/a.jpg', '20.00', '4.50'))
 
-    def test_pages_of_five_newest_first_and_clamped(self):
-        for i in range(12):
+    def test_pages_of_eight_newest_first_and_clamped(self):
+        for i in range(20):
             self.make_product(f'P{i}')
         get = lambda q='': self.client.get(f'/api/products/{q}').json()
-        self.assertEqual([p['name'] for p in get()['products']], ['P11', 'P10', 'P9', 'P8', 'P7'])
+        self.assertEqual([p['name'] for p in get()['products']], ['P19', 'P18', 'P17', 'P16', 'P15', 'P14', 'P13', 'P12'])
         self.assertEqual((get()['page'], get()['pages']), (1, 3))
-        self.assertEqual([p['name'] for p in get('?page=3')['products']], ['P1', 'P0'])
+        self.assertEqual([p['name'] for p in get('?page=3')['products']], ['P3', 'P2', 'P1', 'P0'])
         for q, page in [('?page=99', 3), ('?page=0', 1), ('?page=-5', 1), ('?page=abc', 1), ('?page=', 1), ('?page=1e9', 1)]:
             self.assertEqual(get(q)['page'], page, q)
 

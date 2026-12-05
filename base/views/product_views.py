@@ -21,8 +21,8 @@ PUBLIC_CACHE = 'public, max-age=0, s-maxage=30, stale-while-revalidate=300'
 
 
 class CatalogPagination(BasePagination):
-    """{products, page, pages}, five per page. Out-of-range pages are clamped."""
-    page_size = 5
+    """{products, page, pages}, eight per page. Out-of-range pages are clamped."""
+    page_size = 8
 
     def paginate_queryset(self, queryset, request, view=None):
         total = queryset.count()
